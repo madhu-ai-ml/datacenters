@@ -41,3 +41,26 @@ well-corroborated source. **Approx.** = plausible estimate, not individually ver
 | Kairos Hermes 2 (Google) | 50 MW, 2030 target ([ANS](https://www.ans.org/news/article-7291/a-new-collaboration-among-kairos-tva-and-google/)) |
 | X-energy / Amazon (Energy Northwest) | 320 MW initial; date approx. (early 2030s) |
 | Vogtle 3 & 4, Edwards & Sanborn, Gemini, Moss Landing, Watts Bar 2 | Well-established; not re-checked |
+
+## Added November 2026
+
+| Item | Status | Source |
+|---|---|---|
+| US residential electricity price: 2023 16.0¢, 2024 16.48¢, 2025 17.30¢/kWh | Verified | [EIA](https://www.eia.gov/EnergyExplained/electricity/prices-and-factors-affecting-prices.php) |
+| Residential price 2015–2022 | Approx. (EIA annual averages, not individually re-checked) | EIA Electric Power Monthly |
+| Nvidia data center revenue FY2025 $115.2B, FY2026 $193.7B | Verified | [Nvidia](https://investor.nvidia.com/news/press-release-details/2025/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2025/), [PC Gamer](https://www.pcgamer.com/hardware/nvidia-reports-a-truly-astonishing-usd193-7-billion-in-annual-data-center-revenue-in-its-latest-earnings-call-up-75-percent-year-on-year-while-little-old-gaming-brought-in-usd16-billion/) |
+| Nvidia data center revenue FY2016–FY2024 | Approx. (from Nvidia 10-Ks; FY2024 consistent with the reported 142% growth) | Nvidia 10-K filings |
+| Utility 5-year peak-growth forecast: 23 → 38 → 128 → 166 GW (2022–2025 reports) | Verified (sources vary by a few GW: 23/24, 38/39, 120–128) | [Grid Strategies 2025](https://gridstrategiesllc.com/wp-content/uploads/Grid-Strategies-National-Load-Growth-Report-2025.pdf) |
+| Ireland data center share: 5% (2015), 18% (2022), 21% (2023), 22% (2024), 23% (2025) | Verified; 2021 (14%) approx. | [CSO](https://www.cso.ie/en/releasesandpublications/ep/p-dcmec/datacentresmeteredelectricityconsumption2024/keyfindings), [Irish Times](https://www.irishtimes.com/business/2026/07/07/data-centres-account-for-almost-one-quarter-of-irish-electricity-usage-in-2025/) |
+| Dublin hub load (MW) | Derived: CSO annual GWh ÷ 8,760 h | CSO |
+| 345 kV+ transmission miles: ~1,700/yr (2010–14), ~645/yr (2015–19), ~350/yr (2020–23), 322 (2024) | Verified, but definitions vary: a FERC-based count including 500 kV lines gives ~888 miles for 2024, and 2023 was revised up from 55 to ~400 miles. Another summary gives ~925/yr for 2015–19 | [ACEG / Grid Strategies](https://gridstrategiesllc.com/wp-content/uploads/ACEG_Grid-Strategies_Fewer-New-Miles-2025_vF.pdf) |
+| ~5,000 miles/yr of new transmission needed | Verified (ACEG, citing DOE planning study) | [pv magazine](https://pv-magazine-usa.com/2025/07/28/transmission-build-last-year-was-at-one-fifth-the-pace-needed-clean-energy-group-finds) |
+| GE Vernova gas backlog + slot reservations: 50 → 122 GW (Q1 2025 → Q3 2026) | Verified | [GE Vernova filings](https://www.sec.gov/Archives/edgar/data/0001996810/000199681026000162/gev3q2026form8-k10282026.pdf), [Turbomachinery](https://www.turbomachinerymag.com/view/ge-vernova-q3-2026-gas-power-backlog-122-gw-trench-acquisition) |
+| Combined-cycle cost <$1,500/kW (2023) → $2,157/kW (2025); lead time 3.5 → 5 yrs | Verified (BloombergNEF via press) | [Oilprice / BNEF](https://oilprice.com/Energy/Energy-General/The-Gas-Turbine-Shortage-Just-Became-AIs-Biggest-Constraint.amp.html), [S&P Global](https://spglobal.com/energy/en/news-research/latest-news/electric-power/052025-us-gas-fired-turbine-wait-times-as-much-as-seven-years-costs-up-sharply) |
+| Water: 17B gal direct, ~211B gal indirect (2023); direct could grow 2–4× by 2028 | Verified (LBNL, via press) | [ITIF](https://itif.org/publications/2025/09/09/the-data-center-water-problem-is-soluble/), [Latitude Media](https://www.latitudemedia.com/news/data-centers-hidden-water-footprint-is-linked-to-the-grid/) |
+| Stargate UAE: 1 GW, first 200 MW in 2026 | Verified (plan); 2026 status unconfirmed | [OpenAI / press](https://techcrunch.com/2025/07/31/openai-to-launch-ai-data-center-in-norway-its-first-in-europe) |
+| Narvik, Norway: 230 MW (+290 MW planned); OpenAI pulled out, Microsoft took over (2026) | Verified; online date approx. | [W.media](https://w.media/after-uk-exit-stargate-pulls-out-of-norway-data-center-deal-as-microsoft-takes-over/) |
+| Johor ~1,110 MW live (1H 2026); YTL Kulai 215 MW by end-2026 | Verified; earlier Johor years approx. | [The Edge](https://theedgemalaysia.com/node/812609), [NST](https://www.nst.com.my/amp/business/corporate/2026/06/1472220/ytl-power-speeds-data-centre-expansion-kulai-campus-doubles-12gw) |
+| Singapore and Tokyo hub capacities | Approx. — order of magnitude only | — |
+| Campus power sources: Abilene (ERCOT + ~360 MW on-site gas), Colossus 2 (temporary turbines; ~1.2 GW Southaven plant permitted), Hyperion (Entergy gas), AWS Susquehanna (nuclear, 1.92 GW Talen deal) | Verified | [Cleanview](https://cleanview.co/reports/behind-the-meter-data-centers/full-report/stargate-abilene), [Cleanview Colossus](https://cleanview.co/reports/behind-the-meter-data-centers/full-report/colossus) |
+| Prometheus (grid + on-site gas), Fairwater (We Energies), Rainier (NIPSCO) power notes | Approx. | — |

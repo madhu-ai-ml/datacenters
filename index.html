@@ -4,52 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The AI Build-Out: Data Centers &amp; the Power Grid, 2015–2030</title>
+<meta name="description" content="Interactive map and charts of the AI data center and power grid build-out, 2015–2030.">
+<script>
+  // Pick the theme before first paint: saved choice, else the OS setting.
+  (function () {
+    var t = localStorage.getItem('theme');
+    if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <style>
   :root {
     color-scheme: dark;
-    --page: #0d0d0d;
-    --surface: #1a1a19;
-    --surface-2: #222220;
-    --ink: #f0efec;
-    --ink-2: #c3c2b7;
-    --muted: #898781;
-    --grid: #2c2c2a;
-    --axis: #383835;
-    --ring: rgba(255,255,255,0.10);
-    --dc: #3987e5;
-    --global: #d95926;
-    --line: #e66767;
-    --good: #0ca30c;
-    --critical: #e66767;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #222220; --hover: #2c2c2a;
+    --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --ring: rgba(255,255,255,0.10);
+    --state-fill: #242422; --state-stroke: #3a3a37; --tip-bg: #2a2a28;
+    --dc: #3987e5; --global: #d95926; --aqua: #199e70; --violet: #9085e9; --line: #e66767;
+    --f-gas: #d95926; --f-wind: #199e70; --f-solar: #c98500; --f-nuclear: #d55181; --f-battery: #0ca30c;
+    --good: #0ca30c; --critical: #e66767; --proj: #8a6a2a; --projzone: rgba(201,133,0,0.06);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --surface-2: #f0efec; --hover: #e9e8e3;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --ring: rgba(11,11,11,0.10);
+    --state-fill: #eeede8; --state-stroke: #d0cfc8; --tip-bg: #ffffff;
+    --dc: #2a78d6; --global: #eb6834; --aqua: #1baf7a; --violet: #6250d6; --line: #e34948;
+    --f-gas: #eb6834; --f-wind: #1baf7a; --f-solar: #eda100; --f-nuclear: #e87ba4; --f-battery: #008300;
+    --good: #008300; --critical: #d03b3b; --proj: #8a6a2a; --projzone: rgba(237,161,0,0.08);
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); }
+  a { color: var(--ink-2); }
   .wrap { max-width: 1400px; margin: 0 auto; padding: 24px 24px 48px; }
+  header { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
   header h1 { font-size: 26px; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
   header p { margin: 0; color: var(--ink-2); font-size: 14px; max-width: 900px; line-height: 1.5; }
+  .btn { background: var(--surface-2); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px;
+    font: inherit; font-size: 13px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--hover); }
+  .hdr-btns { display: flex; gap: 8px; flex: none; }
 
   /* Timeline control */
   .controls { position: sticky; top: 0; z-index: 10; background: var(--page);
-    display: flex; align-items: center; gap: 16px; padding: 14px 0; margin-top: 12px;
-    border-bottom: 1px solid var(--grid); }
+    display: flex; align-items: center; gap: 16px; padding: 14px 0; margin-top: 12px; border-bottom: 1px solid var(--grid); }
   .play { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--ring);
     background: var(--surface-2); color: var(--ink); font-size: 16px; cursor: pointer; flex: none; }
-  .play:hover { background: #2c2c2a; }
+  .play:hover { background: var(--hover); }
   .year-big { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; width: 100px; flex: none; }
   .year-tag { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: block; height: 14px; }
-  .year-tag.proj { color: #c98500; }
-  .slider-wrap { flex: 1; position: relative; }
+  .year-tag.proj { color: var(--f-solar); }
+  .slider-wrap { flex: 1; position: relative; min-width: 0; }
   input[type=range] { width: 100%; accent-color: var(--dc); }
   .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 6px; }
   .ticks span { cursor: pointer; }
-  .ticks span.p { color: #8a6a2a; }
+  .ticks span.p { color: var(--proj); }
   .ticks span.on { color: var(--ink); font-weight: 650; }
 
   /* Tiles */
-  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 16px 0; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
   .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 12px 14px; }
-  .tile .lbl { font-size: 12px; color: var(--ink-2); line-height: 1.3; min-height: 32px; }
+  .tile .lbl { font-size: 12px; color: var(--ink-2); line-height: 1.3; }
   .tile .val { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 4px; }
   .tile .val small { font-size: 13px; font-weight: 500; color: var(--ink-2); margin-left: 2px; }
   .tile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -60,19 +77,24 @@
   .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 10px; padding: 14px 16px; }
   .card h2 { font-size: 14px; font-weight: 650; margin: 0 0 2px; }
   .card .hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; flex: none; }
+  .seg button { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 12px; padding: 5px 12px; cursor: pointer; }
+  .seg button.on { background: var(--surface-2); color: var(--ink); font-weight: 600; }
   #map svg { width: 100%; height: auto; display: block; }
-  .state { fill: #242422; stroke: #3a3a37; stroke-width: 0.6; }
+  .state { fill: var(--state-fill); stroke: var(--state-stroke); stroke-width: 0.6; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
   .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
   .legend i.c { border-radius: 50%; }
   .legend i.ln { height: 2px; width: 16px; vertical-align: 3px; }
+  .legend i.dot { height: 0; width: 16px; border-top: 2px dotted var(--ink-2); vertical-align: 3px; }
   .legend i.hollow { border-radius: 50%; border: 1.5px dashed var(--ink-2); background: none; }
   .legend button { background: none; border: 1px solid transparent; color: inherit; font: inherit; padding: 2px 6px; border-radius: 6px; cursor: pointer; }
   .legend button:hover { border-color: var(--ring); }
   .legend button.off { opacity: 0.35; }
 
   .feed { display: flex; flex-direction: column; gap: 12px; }
-  .feed ul { list-style: none; margin: 0; padding: 0; }
+  .feed ul { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow: auto; }
   .feed li { font-size: 13px; line-height: 1.45; color: var(--ink-2); padding: 7px 0 7px 12px; border-left: 2px solid var(--axis); margin-bottom: 4px; }
   .feed li.new { border-left-color: var(--dc); color: var(--ink); animation: fadein .5s ease; }
   @keyframes fadein { from { opacity: 0; transform: translateX(6px); } to { opacity: 1; transform: none; } }
@@ -83,20 +105,49 @@
   .bar span { display: block; height: 100%; transition: width .6s ease; }
 
   /* Charts */
-  .charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  h3.section { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 28px 0 0; }
+  h3.section span { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 8px; }
+  .charts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
   .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
   .axis text { fill: var(--muted); font-size: 10px; }
   .axis line, .axis path { stroke: var(--axis); }
   .gridline line { stroke: var(--grid); }
   .gridline path { display: none; }
   .yearmark { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; pointer-events: none; }
-  .projzone { fill: rgba(201,133,0,0.06); }
-  .projlbl { fill: #8a6a2a; font-size: 10px; }
+  .projzone { fill: var(--projzone); }
+  .projlbl { fill: var(--proj); font-size: 10px; }
   .dlabel { fill: var(--ink-2); font-size: 10.5px; }
+  .reflbl { fill: var(--ink-2); font-size: 10.5px; }
+  .stat { display: flex; flex-direction: column; gap: 10px; }
+  .stat .big { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .big small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .stat .row { display: flex; gap: 18px; flex-wrap: wrap; }
+  .stat .row > div { min-width: 120px; }
+  .stat .cap { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .stat .arrow { color: var(--muted); font-size: 18px; margin: 0 4px; }
+  .hbar { display: grid; grid-template-columns: 90px 1fr 70px; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); margin: 4px 0; }
+  .hbar .track { height: 12px; }
+  .hbar .fill { height: 100%; border-radius: 0 4px 4px 0; }
+  .hbar b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
 
-  .tip { position: fixed; pointer-events: none; background: #2a2a28; border: 1px solid var(--ring); border-radius: 8px;
-    padding: 8px 10px; font-size: 12px; color: var(--ink); max-width: 280px; line-height: 1.4; opacity: 0; transition: opacity .12s;
-    box-shadow: 0 6px 24px rgba(0,0,0,.4); z-index: 50; }
+  /* Data table */
+  details.data { margin-top: 24px; }
+  details.data summary { cursor: pointer; font-size: 14px; font-weight: 650; padding: 4px 0; }
+  .tablewrap { overflow-x: auto; margin-top: 10px; }
+  table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; width: 100%; }
+  th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--ink-2); font-weight: 600; vertical-align: bottom; white-space: normal; min-width: 70px; }
+  th:first-child, td:first-child { text-align: left; }
+  td { color: var(--ink); }
+  td.na { color: var(--muted); }
+  tr.est td { color: var(--ink-2); font-style: italic; }
+  tr.cur td { background: var(--surface-2); font-weight: 650; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: var(--hover); }
+
+  .tip { position: fixed; pointer-events: none; background: var(--tip-bg); border: 1px solid var(--ring); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; color: var(--ink); max-width: 300px; line-height: 1.4; opacity: 0; transition: opacity .12s;
+    box-shadow: 0 6px 24px rgba(0,0,0,.25); z-index: 50; }
   .tip b { font-weight: 650; }
   .tip .m { color: var(--ink-2); }
   .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
@@ -104,24 +155,36 @@
   footer { margin-top: 20px; font-size: 12px; color: var(--muted); line-height: 1.6; }
   footer b { color: var(--ink-2); font-weight: 600; }
   .err { color: var(--critical); font-size: 13px; padding: 20px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--tip-bg); color: var(--ink);
+    border: 1px solid var(--ring); border-radius: 8px; padding: 8px 14px; font-size: 13px; opacity: 0; transition: opacity .2s; z-index: 60; }
 
+  @media (forced-colors: active) { .sw, .legend i, .bar span, .hbar .fill { forced-color-adjust: none; } }
   @media (max-width: 1100px) {
-    .tiles { grid-template-columns: repeat(3, 1fr); }
     .main { grid-template-columns: 1fr; }
     .charts { grid-template-columns: repeat(2, 1fr); }
   }
   @media (max-width: 640px) {
-    .tiles, .charts { grid-template-columns: 1fr 1fr; }
+    header { flex-direction: column; }
+    .tiles { grid-template-columns: 1fr 1fr; }
     .charts { grid-template-columns: 1fr; }
+    .controls { gap: 10px; }
+    .year-big { font-size: 30px; width: 74px; }
+    .ticks span:not(.k) { visibility: hidden; width: 0; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>The AI Build-Out: Data Centers &amp; the Power Grid</h1>
-    <p>How the race for AI compute is reshaping America’s electricity system, 2015–2030. Press play or drag the timeline;
-       campuses appear when announced (hollow) and fill in once they’re running. Every chart is clickable.</p>
+    <div>
+      <h1>The AI Build-Out: Data Centers &amp; the Power Grid</h1>
+      <p>How the race for AI compute is reshaping the electricity system, 2015–2030. Press play or drag the timeline;
+         campuses appear when announced (hollow) and fill in once they’re running. Every chart is clickable.</p>
+    </div>
+    <div class="hdr-btns">
+      <button class="btn" id="copyLink" title="Copy a link to this year">Copy link</button>
+      <button class="btn" id="themeBtn" aria-label="Toggle light or dark theme">Light</button>
+    </div>
   </header>
 
   <div class="controls">
@@ -137,8 +200,15 @@
 
   <section class="main">
     <div class="card" id="mapCard">
-      <h2>Where it’s being built</h2>
-      <p class="hint">Circle area ∝ capacity (MW). Hover for details, click a legend item to toggle it.</p>
+      <div class="card-head">
+        <div>
+          <h2>Where it’s being built</h2>
+          <p class="hint">Circle area ∝ capacity (MW). Dotted lines link campuses to their dedicated power. Hover for details; click a legend item to toggle it.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Map view">
+          <button data-mode="us" class="on">United States</button><button data-mode="world">World</button>
+        </div>
+      </div>
       <div id="map"></div>
       <div class="legend" id="mapLegend"></div>
     </div>
@@ -151,23 +221,46 @@
     </aside>
   </section>
 
+  <h3 class="section">Demand &amp; compute <span>What’s driving it</span></h3>
   <section class="charts">
     <div class="card chart"><h2>Data center electricity use</h2><p class="hint">TWh per year · shaded band = LBNL US projection range</p><div id="cElec"></div><div class="legend" id="lElec"></div></div>
+    <div class="card chart"><h2>Data centers’ share of electricity</h2><p class="hint">% of national electricity use · US (LBNL) vs Ireland (CSO)</p><div id="cShare"></div><div class="legend" id="lShare"></div></div>
+    <div class="card chart"><h2>Nvidia data center revenue</h2><p class="hint">$B per year — the chips at the root of the demand (fiscal years shifted to calendar)</p><div id="cNvda"></div></div>
     <div class="card chart"><h2>Big-4 hyperscaler capex</h2><p class="hint">Microsoft + Alphabet + Amazon + Meta, cash capex $B · 2026 = guidance</p><div id="cCapex"></div></div>
-    <div class="card chart"><h2>New US generating capacity</h2><p class="hint">GW added per year, by technology</p><div id="cAdd"></div><div class="legend" id="lAdd"></div></div>
-    <div class="card chart"><h2>PJM capacity auction price</h2><p class="hint">$/MW-day by delivery year — the grid’s scarcity signal</p><div id="cPjm"></div></div>
-    <div class="card chart"><h2>US interconnection queue</h2><p class="hint">GW of generation + storage waiting to connect</p><div id="cQueue"></div></div>
-    <div class="card chart"><h2>Data centers’ share of US power</h2><p class="hint">% of total US electricity consumption</p><div id="cShare"></div></div>
+    <div class="card chart"><h2>Utilities keep raising their forecasts</h2><p class="hint">5-year US peak-demand growth forecast, GW, by year of report (Grid Strategies)</p><div id="cLoad"></div></div>
+    <div class="card"><h2>Water</h2><p class="hint">US data centers, 2023 (LBNL)</p><div id="water" class="stat"></div></div>
   </section>
+
+  <h3 class="section">The grid’s response <span>Building supply — and where it’s stuck</span></h3>
+  <section class="charts">
+    <div class="card chart"><h2>New US generating capacity</h2><p class="hint">GW added per year, by technology · 2026 = planned</p><div id="cAdd"></div><div class="legend" id="lAdd"></div></div>
+    <div class="card chart"><h2>US interconnection queue</h2><p class="hint">GW of generation + storage waiting to connect</p><div id="cQueue"></div></div>
+    <div class="card chart"><h2>High-voltage transmission built</h2><p class="hint">Miles of 345 kV+ lines completed per year, vs. what’s needed</p><div id="cTx"></div></div>
+    <div class="card chart"><h2>Gas turbines are sold out</h2><p class="hint">GE Vernova gas equipment backlog + slot reservations, GW</p><div id="cTurb"></div></div>
+    <div class="card"><h2>New gas plants: slower and pricier</h2><p class="hint">US combined-cycle plants (BloombergNEF)</p><div id="gascost" class="stat"></div></div>
+  </section>
+
+  <h3 class="section">Who pays <span>Costs show up in power bills</span></h3>
+  <section class="charts">
+    <div class="card chart"><h2>PJM capacity auction price</h2><p class="hint">$/MW-day by delivery year — the grid’s scarcity signal, passed into bills</p><div id="cPjm"></div></div>
+    <div class="card chart"><h2>US household electricity price</h2><p class="hint">Average residential price, ¢/kWh (EIA)</p><div id="cRetail"></div></div>
+  </section>
+
+  <details class="data" id="dataDetails">
+    <summary>Data table (all series by year)</summary>
+    <div class="tablewrap"><table id="dataTable"></table></div>
+  </details>
 
   <footer>
     <b>About the numbers.</b> Figures are rounded approximations compiled from public sources — LBNL’s 2024 US Data Center Energy Usage Report,
-    the IEA’s <i>Energy and AI</i> (2025), EIA capacity-addition data, LBNL <i>Queued Up</i>, PJM auction results, and company announcements.
+    the IEA’s <i>Energy and AI</i> (2025), EIA, LBNL <i>Queued Up</i>, PJM auction results, Grid Strategies, Ireland’s CSO, company filings and announcements.
     Values from 2025 on (shaded gold) are estimates, plans or projections; project capacities and online dates are headline targets and often slip.
-    Hub capacities are rough operating IT-load estimates. Map locations are approximate. Key figures were fact-checked in Nov 2026 — see <a href="SOURCES.md" style="color:var(--ink-2)">SOURCES.md</a>.
+    Hub capacities are rough operating IT-load estimates. Map locations are approximate. Key figures were fact-checked in Nov 2026 — see
+    <a href="SOURCES.md">SOURCES.md</a>.
   </footer>
 </div>
 <div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
@@ -182,7 +275,9 @@
   const colorOf = k => k === 'dc' ? 'var(--dc)' : fuelColor[k];
   const fmt = d3.format(',');
   const tip = document.getElementById('tip');
+  const POWER_LABEL = { grid: 'Utility grid', gas: 'Dedicated gas', nuclear: 'Nuclear-linked', mixed: 'Grid + on-site gas' };
   let year = YEARS.start;
+  let mapMode = 'us';
 
   // Linear interpolation across a sparse {year: value} object; null outside range.
   function interp(obj, y) {
@@ -193,13 +288,8 @@
     const a = ks[i - 1], b = ks[i];
     return obj[a] + (obj[b] - obj[a]) * (y - a) / (b - a);
   }
-  const lastKnown = (obj, y) => { // value at y or last available before y
-    let v = null, at = null;
-    for (const k of Object.keys(obj).map(Number).sort((a, b) => a - b)) if (k <= y) { v = obj[k]; at = k; }
-    return { v, at };
-  };
 
-  // ---------- Tooltip ----------
+  // ---------- Tooltip & toast ----------
   function showTip(html, ev) {
     tip.innerHTML = html; tip.style.opacity = 1;
     const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
@@ -209,27 +299,51 @@
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   const hideTip = () => tip.style.opacity = 0;
+  function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = 1; setTimeout(() => t.style.opacity = 0, 1800); }
+
+  // ---------- Theme ----------
+  const themeBtn = document.getElementById('themeBtn');
+  const syncThemeBtn = () => themeBtn.textContent = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light';
+  themeBtn.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); syncThemeBtn();
+  });
+  syncThemeBtn();
+
+  // ---------- Shareable link ----------
+  function linkUrl() {
+    const url = new URL(location.href); url.searchParams.set('year', year);
+    if (mapMode === 'world') url.searchParams.set('view', 'world'); else url.searchParams.delete('view');
+    return url;
+  }
+  document.getElementById('copyLink').addEventListener('click', async () => {
+    const url = linkUrl().toString();
+    try { await navigator.clipboard.writeText(url); toast(`Link to ${year} copied`); }
+    catch { prompt('Copy this link:', url); }
+  });
+  const syncUrl = () => history.replaceState(null, '', linkUrl());
 
   // ---------- Timeline ----------
   const slider = document.getElementById('slider');
   const ticks = document.getElementById('ticks');
-  ticks.innerHTML = yrs.map(y => `<span data-y="${y}" class="${y >= PROJ_FROM ? 'p' : ''}">${y % 5 === 0 || y === YEARS.end ? y : '’' + String(y).slice(2)}</span>`).join('');
-  ticks.addEventListener('click', e => { if (e.target.dataset.y) setYear(+e.target.dataset.y); });
-  slider.addEventListener('input', () => { stop(); setYear(+slider.value); });
+  ticks.innerHTML = yrs.map(y => `<span data-y="${y}" class="${y >= PROJ_FROM ? 'p' : ''}${y % 5 === 0 ? ' k' : ''}">${y % 5 === 0 || y === YEARS.end ? y : '’' + String(y).slice(2)}</span>`).join('');
+  ticks.addEventListener('click', e => { if (e.target.dataset.y) { stop(); setYear(+e.target.dataset.y, true); } });
+  slider.addEventListener('input', () => { stop(); setYear(+slider.value, true); });
 
   let timer = null;
   const playBtn = document.getElementById('play');
   function stop() { clearInterval(timer); timer = null; playBtn.textContent = '▶'; playBtn.setAttribute('aria-label', 'Play timeline'); }
   function play() {
-    if (year >= YEARS.end) setYear(YEARS.start);
+    if (year >= YEARS.end) setYear(YEARS.start, true);
     playBtn.textContent = '❚❚'; playBtn.setAttribute('aria-label', 'Pause timeline');
-    timer = setInterval(() => { if (year >= YEARS.end) return stop(); setYear(year + 1); }, 1700);
+    timer = setInterval(() => { if (year >= YEARS.end) return stop(); setYear(year + 1, true); }, 1700);
   }
   playBtn.addEventListener('click', () => timer ? stop() : play());
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' && e.key !== ' ') return;
-    if (e.key === 'ArrowRight') { stop(); setYear(Math.min(YEARS.end, year + 1)); }
-    if (e.key === 'ArrowLeft') { stop(); setYear(Math.max(YEARS.start, year - 1)); }
+    if (['INPUT', 'BUTTON', 'SUMMARY'].includes(e.target.tagName) && e.key === ' ') return;
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') { stop(); setYear(Math.min(YEARS.end, year + 1), true); }
+    if (e.key === 'ArrowLeft') { stop(); setYear(Math.max(YEARS.start, year - 1), true); }
     if (e.key === ' ') { e.preventDefault(); timer ? stop() : play(); }
   });
 
@@ -237,10 +351,12 @@
   const TILES = [
     { lbl: 'US data center electricity', get: y => interp(SERIES.usDC, y), unit: 'TWh', f: d3.format(',.0f') },
     { lbl: 'Global data center electricity', get: y => interp(SERIES.globalDC, y), unit: 'TWh', f: d3.format(',.0f') },
-    { lbl: 'Big-4 hyperscaler capex', get: y => SERIES.capex[y], unit: '$B', f: d3.format(',.0f'), pre: true },
+    { lbl: 'Nvidia data center revenue', get: y => SERIES.nvidia[y], unit: 'B', f: v => v < 10 ? v.toFixed(1) : d3.format(',.0f')(v), pre: true },
+    { lbl: 'Big-4 hyperscaler capex', get: y => SERIES.capex[y], unit: 'B', f: d3.format(',.0f'), pre: true },
     { lbl: 'US capacity added that year', get: y => SERIES.additions[y] && d3.sum(Object.values(SERIES.additions[y])), unit: 'GW', f: d3.format('.0f') },
-    { lbl: 'PJM capacity price', get: y => SERIES.pjm[y], unit: '/MW-day', f: d3.format(',.0f'), pre: true },
     { lbl: 'Interconnection queue', get: y => SERIES.queue[y], unit: 'GW', f: d3.format(',.0f') },
+    { lbl: 'PJM capacity price', get: y => SERIES.pjm[y], unit: '/MW-day', f: d3.format(',.0f'), pre: true },
+    { lbl: 'US household power price', get: y => SERIES.retail[y], unit: '¢/kWh', f: d3.format('.1f') },
   ];
   const tilesEl = document.getElementById('tiles');
   tilesEl.innerHTML = TILES.map((t, i) => `<div class="tile"><div class="lbl">${t.lbl}</div><div class="val" id="tv${i}">–</div><div class="sub" id="ts${i}"></div></div>`).join('');
@@ -249,7 +365,7 @@
       const v = t.get(year), p = t.get(year - 1);
       const val = document.getElementById('tv' + i), sub = document.getElementById('ts' + i);
       if (v == null) { val.innerHTML = '<span style="color:var(--muted)">n/a</span>'; sub.textContent = 'no estimate for this year'; return; }
-      val.innerHTML = t.pre ? `$${t.f(v)}<small>${t.unit.replace('$B', 'B')}</small>` : `${t.f(v)}<small>${t.unit}</small>`;
+      val.innerHTML = t.pre ? `$${t.f(v)}<small>${t.unit}</small>` : `${t.f(v)}<small>${t.unit}</small>`;
       if (p != null && p !== 0) {
         const ch = (v - p) / p * 100;
         sub.innerHTML = `<span class="up">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(0)}%</span> vs ${year - 1}${year >= PROJ_FROM ? ' · est.' : ''}`;
@@ -260,18 +376,45 @@
   // ---------- Map ----------
   const MW = 960, MH = 560;
   const msvg = d3.select('#map').append('svg').attr('viewBox', `0 0 ${MW} ${MH}`).attr('role', 'img')
-    .attr('aria-label', 'Map of US data center hubs, AI campuses, power plants and transmission lines');
-  const proj = d3.geoAlbersUsa().scale(1200).translate([MW / 2, MH / 2 - 5]);
-  const path = d3.geoPath(proj);
-  const gStates = msvg.append('g'), gLines = msvg.append('g'), gHubs = msvg.append('g'), gProj = msvg.append('g');
-  const rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 46]);
+    .attr('aria-label', 'Map of data center hubs, AI campuses, power plants and transmission lines');
+  const gBase = msvg.append('g'), gLines = msvg.append('g'), gHubs = msvg.append('g'), gLinks = msvg.append('g'), gProj = msvg.append('g');
   const hidden = new Set();
+  const geoCache = {};
+  let proj, rScale;
 
-  d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us => {
-    gStates.selectAll('path').data(topojson.feature(us, us.objects.states).features)
-      .join('path').attr('class', 'state').attr('d', path);
-  }).catch(() => gStates.append('text').attr('x', 20).attr('y', 30).attr('class', 'err').attr('fill', '#e66767')
-      .text('State outlines could not load (offline?) — markers still shown.'));
+  function setProjection() {
+    if (mapMode === 'us') {
+      proj = d3.geoAlbersUsa().scale(1200).translate([MW / 2, MH / 2 - 5]);
+      rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 46]);
+    } else {
+      proj = d3.geoNaturalEarth1().fitExtent([[10, 10], [MW - 10, MH - 10]], { type: 'Sphere' });
+      rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 26]);
+    }
+  }
+  async function drawBase() {
+    const mode = mapMode;
+    gBase.selectAll('*').remove();
+    const url = mode === 'us' ? 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
+                              : 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+    try {
+      const topo = geoCache[mode] || (geoCache[mode] = await d3.json(url));
+      if (mode !== mapMode) return; // user switched views while loading
+      const feats = topojson.feature(topo, mode === 'us' ? topo.objects.states : topo.objects.countries).features;
+      gBase.selectAll('path').data(feats).join('path').attr('class', 'state').attr('d', d3.geoPath(proj));
+    } catch {
+      gBase.append('text').attr('x', 20).attr('y', 30).attr('fill', 'var(--critical)').attr('font-size', 13)
+        .text('Map outlines could not load (offline?) — markers still shown.');
+    }
+  }
+  function setMapMode(m, initial) {
+    mapMode = m;
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+    setProjection();
+    [gLines, gHubs, gLinks, gProj].forEach(g => g.selectAll('*').remove());
+    drawBase();
+    if (!initial) { updateMap(true); updateFeed(); syncUrl(); }
+  }
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMapMode(b.dataset.mode)));
 
   // Map legend (toggles)
   const LEG = [
@@ -279,6 +422,7 @@
     { key: 'dc', html: '<i class="c" style="background:var(--dc)"></i>AI campus' },
     ...FUELS.map(f => ({ key: f.key, html: `<i style="background:${f.color};border-radius:2px"></i>${f.label}` })),
     { key: 'line', html: '<i class="ln" style="background:var(--line)"></i>Transmission line' },
+    { key: 'link', html: '<i class="dot"></i>Dedicated power link' },
     { key: null, html: '<i class="hollow"></i>Announced / under construction' },
   ];
   const legEl = document.getElementById('mapLegend');
@@ -292,6 +436,16 @@
 
   const status = p => year < p.ann ? 'hidden' : year < p.on ? 'building' : 'online';
   const sqPath = r => `M${-r},${-r}h${2 * r}v${2 * r}h${-2 * r}Z`;
+  const byName = Object.fromEntries(PROJECTS.map(p => [p.name, p]));
+  const isShown = p => status(p) !== 'hidden' && !hidden.has(p.kind);
+
+  function projectTip(d) {
+    const s = status(d);
+    const kind = d.kind === 'dc' ? 'AI data center campus' : fuelLabel[d.kind] + (d.existing ? ' plant (existing)' : ' generation');
+    const stTxt = d.existing || s === 'online' ? `Operating since ${d.on}` : `Announced ${d.ann} · target ${d.on}`;
+    const pw = d.kind === 'dc' ? `<br><span class="m">Power: <b style="color:var(--ink)">${POWER_LABEL[d.power || 'grid']}</b>${d.powerNote ? ' — ' + d.powerNote : ''}</span>` : '';
+    return `<b>${d.name}</b><br><span class="m"><span class="sw" style="background:${colorOf(d.kind)}"></span>${kind} · ${d.place}</span><br>~${fmt(d.mw)} MW · ${stTxt}<br><span class="m">${d.note}</span>${pw}`;
+  }
 
   function updateMap(instant) {
     const T = instant ? 0 : 900;
@@ -300,48 +454,50 @@
     gHubs.selectAll('circle').data(hubs, d => d.name).join(enter => enter.append('circle')
         .attr('cx', d => d.xy[0]).attr('cy', d => d.xy[1]).attr('r', 0)
         .attr('fill', 'var(--dc)').attr('fill-opacity', .22).attr('stroke', 'var(--dc)').attr('stroke-width', 1.2)
-        .on('mousemove', (ev, d) => showTip(`<b>${d.name}</b><br><span class="m">Data center hub · ${year}</span><br>~${fmt(Math.round(d.cur / 50) * 50)} MW operating IT load${year >= PROJ_FROM ? ' (est.)' : ''}`, ev))
+        .on('mousemove', (ev, d) => { const v = interp(d.mw, year);
+          showTip(`<b>${d.name}</b><br><span class="m">Data center hub · ${year}</span><br>${v ? '~' + fmt(Math.round(v / 10) * 10) + ' MW operating' : 'Not yet significant'}${year >= PROJ_FROM ? ' (est.)' : ''}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev); })
         .on('mouseleave', hideTip))
       .transition().duration(T).attr('r', d => hidden.has('hub') ? 0 : rScale(d.cur));
 
-    // Projects: sort big-first so small ones sit on top
-    const ps = PROJECTS.map(p => ({ ...p, st: status(p), xy: proj([p.lon, p.lat]) }))
-      .filter(p => p.xy).sort((a, b) => b.mw - a.mw);
+    // Power links (campus → dedicated plant)
+    const links = PROJECTS.filter(p => p.link && byName[p.link]).map(p => ({ a: p, b: byName[p.link] }))
+      .map(l => ({ ...l, xa: proj([l.a.lon, l.a.lat]), xb: proj([l.b.lon, l.b.lat]) })).filter(l => l.xa && l.xb);
+    gLinks.selectAll('line').data(links, d => d.a.name).join(enter => enter.append('line')
+        .attr('x1', d => d.xa[0]).attr('y1', d => d.xa[1]).attr('x2', d => d.xb[0]).attr('y2', d => d.xb[1])
+        .attr('stroke', 'var(--ink-2)').attr('stroke-width', 1.6).attr('stroke-dasharray', '1.5 3').attr('stroke-linecap', 'round').style('opacity', 0))
+      .transition().duration(T).style('opacity', d => !hidden.has('link') && isShown(d.a) && isShown(d.b) ? .9 : 0);
+
+    // Projects: big-first so small ones sit on top
+    const ps = PROJECTS.map(p => ({ ...p, st: status(p), xy: proj([p.lon, p.lat]) })).filter(p => p.xy).sort((a, b) => b.mw - a.mw);
     const sel = gProj.selectAll('g.p').data(ps, d => d.name).join(enter => {
       const g = enter.append('g').attr('class', 'p').attr('transform', d => `translate(${d.xy})`).style('cursor', 'pointer');
       g.append('path').attr('class', 'mk');
       g.append('circle').attr('class', 'hit').attr('r', 14).attr('fill', 'transparent');
-      g.on('mousemove', (ev, d) => {
-        const s = status(d);
-        const kind = d.kind === 'dc' ? 'AI data center campus' : fuelLabel[d.kind] + ' generation';
-        const stTxt = s === 'online' ? `Operating since ${d.on}` : `Announced ${d.ann} · target ${d.on}`;
-        showTip(`<b>${d.name}</b><br><span class="m"><span class="sw" style="background:${colorOf(d.kind)}"></span>${kind} · ${d.place}</span><br>~${fmt(d.mw)} MW · ${stTxt}<br><span class="m">${d.note}</span>`, ev);
-      }).on('mouseleave', hideTip);
+      g.on('mousemove', (ev, d) => showTip(projectTip(d), ev)).on('mouseleave', hideTip);
       return g;
     });
     sel.style('pointer-events', d => d.st === 'hidden' || hidden.has(d.kind) ? 'none' : 'all');
     sel.select('path.mk').transition().duration(T)
       .attr('d', d => {
-        const r = Math.max(4, rScale(d.mw)) * (d.st === 'hidden' || hidden.has(d.kind) ? 0.001 : 1);
+        const r = Math.max(mapMode === 'us' ? 4 : 3, rScale(d.mw)) * (d.st === 'hidden' || hidden.has(d.kind) ? 0.001 : 1);
         return d.kind === 'dc' ? d3.arc()({ innerRadius: 0, outerRadius: r, startAngle: 0, endAngle: 2 * Math.PI }) : sqPath(r * 0.886);
       })
       .attr('fill', d => colorOf(d.kind))
-      .attr('fill-opacity', d => d.st === 'online' ? 0.85 : 0.08)
+      .attr('fill-opacity', d => d.st === 'online' ? (d.existing ? 0.45 : 0.85) : 0.08)
       .attr('stroke', d => d.st === 'online' ? 'var(--surface)' : colorOf(d.kind))
       .attr('stroke-width', d => d.st === 'online' ? 2 : 1.5)
       .attr('stroke-dasharray', d => d.st === 'building' ? '3 2.5' : null)
       .style('opacity', d => d.st === 'hidden' || hidden.has(d.kind) ? 0 : 1);
 
     // Transmission lines
-    const ls = LINES.map(l => ({ ...l, st: status(l) }));
-    const lsel = gLines.selectAll('path').data(ls, d => d.name).join(enter => enter.append('path')
-      .attr('d', d => d3.line()(d.coords.map(c => proj(c))))
+    const lsel = gLines.selectAll('path').data(LINES.map(l => ({ ...l, st: status(l) })), d => d.name).join(enter => enter.append('path')
+      .attr('d', d => { const pts = d.coords.map(c => proj(c)); return pts.every(Boolean) ? d3.line()(pts) : null; })
       .attr('fill', 'none').attr('stroke', 'var(--line)').attr('stroke-linecap', 'round')
       .on('mousemove', (ev, d) => showTip(`<b>${d.name}</b><br><span class="m"><span class="sw" style="background:var(--line)"></span>Transmission · ~${fmt(d.mw)} MW</span><br>${status(d) === 'online' ? 'In service ' + d.on : 'Construction ' + d.ann + ' · target ' + d.on}<br><span class="m">${d.note}</span>`, ev))
       .on('mouseleave', hideTip));
     lsel.style('pointer-events', d => d.st === 'hidden' || hidden.has('line') ? 'none' : 'stroke')
       .transition().duration(T)
-      .attr('stroke-width', d => d.st === 'online' ? 3.5 : 2)
+      .attr('stroke-width', d => (d.st === 'online' ? 3.5 : 2) * (mapMode === 'us' ? 1 : 0.6))
       .attr('stroke-dasharray', d => d.st === 'online' ? null : '5 4')
       .style('opacity', d => d.st === 'hidden' || hidden.has('line') ? 0 : d.st === 'online' ? .95 : .6);
   }
@@ -351,18 +507,18 @@
   function updateFeed() {
     document.getElementById('feedTitle').textContent = `What happened in ${year}${year >= 2027 ? ' (planned / projected)' : year === 2026 ? ' (partly projected)' : ''}`;
     const ev = EVENTS[year] || [];
-    // Also list projects coming online this year
-    const onl = PROJECTS.filter(p => p.on === year).map(p => `${p.name} (${p.place}) ${year >= 2026 && !p.confirmed ? 'targets first power' : 'comes online'} — ~${fmt(p.mw)} MW.`);
+    const onl = PROJECTS.filter(p => p.on === year && !p.existing).map(p => `${p.name} (${p.place}) ${year >= 2026 && !p.confirmed ? 'targets first power' : 'comes online'} — ~${fmt(p.mw)} MW.`);
     document.getElementById('events').innerHTML = [...ev, ...onl].map(t => `<li class="${prevYear !== year ? 'new' : ''}">${t}</li>`).join('') || '<li>No major milestones recorded.</li>';
     prevYear = year;
 
-    const sumBy = f => d3.sum(PROJECTS.filter(f), p => p.mw) / 1000;
+    const inView = p => !p.existing && (mapMode === 'world' || !p.intl);
+    const sumBy = f => d3.sum(PROJECTS.filter(p => inView(p) && f(p)), p => p.mw) / 1000;
     const dcOn = sumBy(p => p.kind === 'dc' && year >= p.on), dcB = sumBy(p => p.kind === 'dc' && year >= p.ann && year < p.on);
     const gOn = sumBy(p => p.kind !== 'dc' && year >= p.on), gB = sumBy(p => p.kind !== 'dc' && year >= p.ann && year < p.on);
     const dcMax = sumBy(p => p.kind === 'dc'), gMax = sumBy(p => p.kind !== 'dc');
     const bar = (on, b, max, c) => `<div class="bar"><span style="width:${on / max * 100}%;background:${c}"></span><span style="width:${b / max * 100}%;background:${c};opacity:.3"></span></div>`;
     document.getElementById('gauge').innerHTML = `
-      <h2 style="color:var(--ink)">Tracked projects on the map</h2>
+      <h2 style="color:var(--ink)">Tracked projects on the map${mapMode === 'world' ? ' (world)' : ' (US)'}</h2>
       <p class="hint" style="margin-bottom:4px">Solid = operating · faded = announced / building</p>
       <div class="row"><span>AI campuses</span><b>${dcOn.toFixed(1)} GW <span style="color:var(--muted);font-weight:400">+ ${dcB.toFixed(1)} GW coming</span></b></div>
       ${bar(dcOn, dcB, dcMax, 'var(--dc)')}
@@ -373,14 +529,18 @@
   // ---------- Chart factory ----------
   const CW = 420, CH = 196, M = { t: 22, r: 14, b: 22, l: 40 };
   const charts = [];
-  function makeChart(sel, { yMax, yFmt = d3.format('~s'), xFrom = YEARS.start, xTo = YEARS.end }) {
+  const sw = c => `<span class="sw" style="background:${c}"></span>`;
+  const rounded = (x0, y0, w, h, r = 4) => { // bar with 4px rounded top, square base
+    r = Math.min(r, h, w / 2);
+    return `M${x0},${y0 + h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + h}Z`;
+  };
+  function makeChart(sel, { yMax, yFmt = d3.format('~s'), xFrom = YEARS.start, xTo = YEARS.end, noProj = false }) {
     const svg = d3.select(sel).append('svg').attr('viewBox', `0 0 ${CW} ${CH}`);
     const x = d3.scaleBand().domain(d3.range(xFrom, xTo + 1)).range([M.l, CW - M.r]).padding(0.22);
     const y = d3.scaleLinear().domain([0, yMax]).nice().range([CH - M.b, M.t]);
     const cx = yy => x(yy) + x.bandwidth() / 2;
-    // projection zone
-    if (PROJ_FROM <= xTo) {
-      const x0 = x(PROJ_FROM) - x.step() * x.paddingInner() / 2;
+    if (!noProj && PROJ_FROM <= xTo) {
+      const x0 = x(Math.max(PROJ_FROM, xFrom)) - x.step() * x.paddingInner() / 2;
       svg.append('rect').attr('class', 'projzone').attr('x', x0).attr('y', M.t).attr('width', CW - M.r - x0).attr('height', CH - M.b - M.t);
       svg.append('text').attr('class', 'projlbl').attr('x', x0 + 2).attr('y', M.t - 8).text('est. / projected →');
     }
@@ -389,13 +549,12 @@
     svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`)
       .call(d3.axisLeft(y).ticks(4).tickFormat(yFmt).tickSize(0)).call(g => g.select('.domain').remove()).selectAll('text').attr('dx', -4);
     svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${CH - M.b})`)
-      .call(d3.axisBottom(x).tickValues(x.domain().filter(v => v % 5 === 0)).tickSize(3));
+      .call(d3.axisBottom(x).tickValues(x.domain().filter(v => xTo - xFrom < 8 || v % 5 === 0)).tickFormat(d3.format('d')).tickSize(3));
     const plot = svg.append('g');
     const mark = svg.append('line').attr('class', 'yearmark').attr('y1', M.t).attr('y2', CH - M.b);
-    // hover/click overlay per year column
     const hov = svg.append('g');
-    const hl = svg.append('rect').attr('fill', 'rgba(255,255,255,0.05)').attr('y', M.t).attr('height', CH - M.b - M.t).attr('width', x.step()).style('pointer-events', 'none').attr('opacity', 0);
-    const c = { svg, x, y, cx, plot, mark, hov, hl, xFrom, xTo,
+    const hl = svg.append('rect').attr('fill', 'var(--ink)').attr('fill-opacity', 0.05).attr('y', M.t).attr('height', CH - M.b - M.t).attr('width', x.step()).style('pointer-events', 'none').attr('opacity', 0);
+    const c = { svg, x, y, cx, plot, mark, hov, hl, xFrom, xTo, noProj,
       update() {
         const inR = year >= xFrom && year <= xTo;
         mark.attr('opacity', inR ? 1 : 0).transition().duration(400).attr('x1', inR ? cx(year) : 0).attr('x2', inR ? cx(year) : 0);
@@ -404,29 +563,23 @@
       .attr('x', d => x(d) - x.step() * x.paddingInner() / 2).attr('width', x.step())
       .attr('y', M.t).attr('height', CH - M.b - M.t).attr('fill', 'transparent').style('cursor', 'pointer')
       .on('mousemove', (ev, d) => { const h = htmlFor(d); if (!h) { hideTip(); hl.attr('opacity', 0); return; }
-        hl.attr('x', x(d) - x.step() * x.paddingInner() / 2).attr('opacity', 1); showTip(`<b>${d}${d >= PROJ_FROM ? ' (est.)' : ''}</b><br>${h}`, ev); })
+        hl.attr('x', x(d) - x.step() * x.paddingInner() / 2).attr('opacity', 1); showTip(`<b>${d}${!noProj && d >= PROJ_FROM ? ' (est.)' : ''}</b><br>${h}`, ev); })
       .on('mouseleave', () => { hideTip(); hl.attr('opacity', 0); })
-      .on('click', (ev, d) => { stop(); setYear(d); });
+      .on('click', (ev, d) => { stop(); setYear(d, true); });
     charts.push(c);
     return c;
   }
-  const sw = c => `<span class="sw" style="background:${c}"></span>`;
-  const rounded = (x0, y0, w, h, r = 4) => { // bar with 4px rounded top, square base
-    r = Math.min(r, h, w / 2);
-    return `M${x0},${y0 + h}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + h}Z`;
-  };
   function barChart(sel, obj, color, opts) {
     const c = makeChart(sel, { yMax: d3.max(Object.values(obj)) * 1.08, ...opts });
     const data = Object.entries(obj).map(([k, v]) => ({ k: +k, v })).filter(d => d.k >= c.xFrom && d.k <= c.xTo);
     c.plot.selectAll('path').data(data).join('path')
-      .attr('d', d => rounded(c.x(d.k), c.y(d.v), c.x.bandwidth(), c.y(0) - c.y(d.v)))
-      .attr('fill', color);
+      .attr('d', d => rounded(c.x(d.k), c.y(d.v), c.x.bandwidth(), c.y(0) - c.y(d.v))).attr('fill', color);
     c.hover(k => obj[k] != null ? `${sw(color)}${opts.tipFmt(obj[k])}` : null);
     const baseUpdate = c.update;
-    c.update = () => { baseUpdate(); c.plot.selectAll('path').attr('fill-opacity', d => d.k > year ? 0.22 : d.k >= PROJ_FROM ? 0.6 : 1); };
-    // direct label on last + max values
+    c.update = () => { baseUpdate(); c.plot.selectAll('path').attr('fill-opacity', d => d.k > year ? 0.22 : !c.noProj && d.k >= PROJ_FROM ? 0.6 : 1); };
     const last = data[data.length - 1];
-    c.svg.append('text').attr('class', 'dlabel').attr('x', c.cx(last.k)).attr('y', c.y(last.v) - 5).attr('text-anchor', 'middle').text(opts.tipFmt(last.v).replace(/[ /].*/, ''));
+    c.svg.append('text').attr('class', 'dlabel').attr('x', c.cx(last.k)).attr('y', c.y(last.v) - 5).attr('text-anchor', 'middle')
+      .text(opts.lastLabel ? opts.lastLabel(last.v) : opts.tipFmt(last.v).replace(/[ /].*/, ''));
     return c;
   }
   function lineChart(sel, list, opts) {
@@ -437,11 +590,11 @@
         .attr('d', d3.area().x(d => c.cx(d.k)).y0(d => c.y(d.lo)).y1(d => c.y(d.hi)));
     }
     list.forEach(s => {
-      const pts = Object.entries(s.obj).map(([k, v]) => ({ k: +k, v }));
+      const pts = Object.entries(s.obj).map(([k, v]) => ({ k: +k, v })).filter(p => p.k >= c.xFrom && p.k <= c.xTo);
       const hist = pts.filter(p => p.k <= PROJ_FROM), fut = pts.filter(p => p.k >= PROJ_FROM);
       const ln = d3.line().x(p => c.cx(p.k)).y(p => c.y(p.v));
       c.plot.append('path').attr('d', ln(hist)).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2);
-      c.plot.append('path').attr('d', ln(fut)).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2).attr('stroke-dasharray', '4 3');
+      if (fut.length > 1) c.plot.append('path').attr('d', ln(fut)).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2).attr('stroke-dasharray', '4 3');
       s.dot = c.plot.append('circle').attr('r', 4.5).attr('fill', s.color).attr('stroke', 'var(--surface)').attr('stroke-width', 2);
       const lp = pts[pts.length - 1];
       if (s.label) c.svg.append('text').attr('class', 'dlabel').attr('x', c.cx(lp.k) - 4).attr('y', c.y(lp.v) - 8).attr('text-anchor', 'end').text(s.label);
@@ -453,32 +606,74 @@
       s.dot.transition().duration(400).attr('opacity', v == null ? 0 : 1).attr('cx', c.cx(Math.min(Math.max(year, c.xFrom), c.xTo))).attr('cy', c.y(v ?? 0)); }); };
     return c;
   }
+  // Categorical bars for non-annual data (periods, quarters). active(d) = whether the bar has happened by the selected year.
+  function catBar(sel, items, color, { yFmt = d3.format('~s'), tipFmt, ref, refLabel, active }) {
+    const svg = d3.select(sel).append('svg').attr('viewBox', `0 0 ${CW} ${CH}`);
+    const x = d3.scaleBand().domain(items.map(d => d.label)).range([M.l, CW - M.r]).padding(0.25);
+    const y = d3.scaleLinear().domain([0, Math.max(d3.max(items, d => d.v), ref || 0) * 1.08]).nice().range([CH - M.b, M.t]);
+    svg.append('g').attr('class', 'gridline').attr('transform', `translate(${M.l},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickSize(-(CW - M.l - M.r)).tickFormat(''));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${M.l},0)`)
+      .call(d3.axisLeft(y).ticks(4).tickFormat(yFmt).tickSize(0)).call(g => g.select('.domain').remove()).selectAll('text').attr('dx', -4);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${CH - M.b})`).call(d3.axisBottom(x).tickSize(3));
+    const bars = svg.append('g').selectAll('path').data(items).join('path')
+      .attr('d', d => rounded(x(d.label), y(d.v), x.bandwidth(), y(0) - y(d.v))).attr('fill', color);
+    svg.append('g').selectAll('text').data(items).join('text').attr('class', 'dlabel').attr('text-anchor', 'middle')
+      .attr('x', d => x(d.label) + x.bandwidth() / 2).attr('y', d => y(d.v) - 5).text(d => yFmt(d.v));
+    if (ref) {
+      svg.append('line').attr('x1', M.l).attr('x2', CW - M.r).attr('y1', y(ref)).attr('y2', y(ref))
+        .attr('stroke', 'var(--ink-2)').attr('stroke-width', 1.5).attr('stroke-dasharray', '5 4');
+      svg.append('text').attr('class', 'reflbl').attr('x', CW - M.r).attr('y', y(ref) - 6).attr('text-anchor', 'end').text(refLabel);
+    }
+    svg.append('g').selectAll('rect').data(items).join('rect')
+      .attr('x', d => x(d.label) - x.step() * x.paddingInner() / 2).attr('width', x.step())
+      .attr('y', M.t).attr('height', CH - M.b - M.t).attr('fill', 'transparent')
+      .on('mousemove', (ev, d) => showTip(`<b>${d.label}</b><br>${sw(color)}${tipFmt(d.v)}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev))
+      .on('mouseleave', hideTip);
+    charts.push({ update() { bars.attr('fill-opacity', d => active(d) ? 1 : 0.25); } });
+  }
 
-  // Electricity
+  // Demand & compute
   lineChart('#cElec', [
     { name: 'Global', obj: SERIES.globalDC, color: 'var(--global)', label: 'Global' },
     { name: 'United States', obj: SERIES.usDC, color: 'var(--dc)', label: 'US' },
   ], { yMax: 1000, band: SERIES.usDCband, tipFmt: v => `${d3.format(',.0f')(v)} TWh` });
   document.getElementById('lElec').innerHTML = `<span>${sw('var(--global)')}Global (IEA)</span><span>${sw('var(--dc)')}United States (LBNL)</span>`;
 
-  // Capex
-  barChart('#cCapex', SERIES.capex, 'var(--dc)', { xTo: 2026, yFmt: v => '$' + v, tipFmt: v => `$${v}B combined capex` });
+  lineChart('#cShare', [
+    { name: 'Ireland', obj: SERIES.irelandShare, color: 'var(--aqua)', label: 'Ireland' },
+    { name: 'United States', obj: SERIES.usShare, color: 'var(--dc)', label: 'US' },
+  ], { yMax: 25, xTo: 2028, yFmt: v => v + '%', tipFmt: v => `${+(+v).toFixed(1)}%` });
+  document.getElementById('lShare').innerHTML = `<span>${sw('var(--aqua)')}Ireland (CSO)</span><span>${sw('var(--dc)')}United States (LBNL)</span>`;
 
-  // Stacked additions
+  barChart('#cNvda', SERIES.nvidia, 'var(--violet)', { xTo: 2025, noProj: true, yFmt: v => '$' + v, tipFmt: v => `$${v}B data center revenue`, lastLabel: v => '$' + Math.round(v) + 'B' });
+  barChart('#cCapex', SERIES.capex, 'var(--dc)', { xTo: 2026, yFmt: v => '$' + v, tipFmt: v => `$${v}B combined capex`, lastLabel: v => '$' + v + 'B' });
+  barChart('#cLoad', SERIES.loadForecast, 'var(--global)', { xFrom: 2022, xTo: 2025, noProj: true, tipFmt: v => `${v} GW of peak growth forecast over 5 years`, lastLabel: v => v + ' GW' });
+
+  document.getElementById('water').innerHTML = `
+    <div class="row">
+      <div><div class="big">${WATER.directGal}<small> billion gal</small></div><div class="cap">used directly for cooling</div></div>
+      <div><div class="big">${WATER.indirectGal}<small> billion gal</small></div><div class="cap">used indirectly, by the power plants supplying them</div></div>
+    </div>
+    <div>
+      <div class="hbar"><span>Direct</span><div class="track"><div class="fill" style="width:${WATER.directGal / WATER.indirectGal * 100}%;background:var(--aqua)"></div></div><b>${WATER.directGal}</b></div>
+      <div class="hbar"><span>Indirect</span><div class="track"><div class="fill" style="width:100%;background:var(--aqua);opacity:.55"></div></div><b>${WATER.indirectGal}</b></div>
+    </div>
+    <div class="cap">Direct use could grow <b style="color:var(--ink)">${WATER.growth2028}</b> by 2028 (LBNL). Water is a growing flashpoint for new campuses in dry regions such as Arizona and Texas.</div>`;
+
+  // Grid
   (() => {
     const yrsA = Object.keys(SERIES.additions).map(Number);
     const c = makeChart('#cAdd', { yMax: d3.max(yrsA, y => d3.sum(Object.values(SERIES.additions[y]))) * 1.05, xTo: 2026 });
     const rows = yrsA.map(y => ({ year: y, ...SERIES.additions[y] }));
     const stack = d3.stack().keys(FUELS.map(f => f.key))(rows);
-    const gap = 1; // 2px surface gap total between segments
+    const gap = 1;
     stack.forEach((layer, li) => {
-      const isTop = li === stack.length - 1;
       c.plot.append('g').attr('fill', FUELS[li].color).selectAll('path').data(layer).join('path')
         .attr('class', 'seg')
         .attr('d', d => {
           const top = c.y(d[1]), bot = c.y(d[0]); const h = bot - top - (d[1] - d[0] > 0 ? gap * 2 : 0);
           if (h <= 0.5) return '';
-          // round only the topmost non-zero segment of each bar
           const above = stack.slice(li + 1).some(L => { const r = L.find(e => e.data.year === d.data.year); return r[1] - r[0] > 0.05; });
           return above ? `M${c.x(d.data.year)},${top + gap}h${c.x.bandwidth()}v${h}h${-c.x.bandwidth()}Z`
                        : rounded(c.x(d.data.year), top + gap, c.x.bandwidth(), h);
@@ -490,25 +685,57 @@
     c.update = () => { baseUpdate(); c.plot.selectAll('path.seg').attr('fill-opacity', d => d.data.year > year ? 0.22 : d.data.year >= PROJ_FROM ? 0.6 : 1); };
     document.getElementById('lAdd').innerHTML = FUELS.map(f => `<span>${sw(f.color)}${f.label}</span>`).join('');
   })();
+  barChart('#cQueue', SERIES.queue, 'var(--aqua)', { xFrom: 2020, xTo: 2025, yFmt: d3.format(','), tipFmt: v => `${d3.format(',')(v)} GW in queue` });
+  catBar('#cTx', TRANSMISSION, 'var(--line)', { yFmt: d3.format(','), tipFmt: v => `${fmt(v)} miles per year`,
+    ref: TRANSMISSION_NEEDED, refLabel: `~${fmt(TRANSMISSION_NEEDED)} mi/yr needed (DOE-based)`, active: d => year >= d.y0 });
+  catBar('#cTurb', TURBINES, 'var(--f-gas)', { yFmt: d3.format(','), tipFmt: v => `${v} GW backlog + reservations`, active: d => year >= d.y });
 
+  document.getElementById('gascost').innerHTML = `
+    <div class="row">
+      <div><div class="cap">Cost per kW</div><div class="big">$${fmt(GAS_COST.cost2023)}<span class="arrow">→</span>$${fmt(GAS_COST.cost2025)}</div><div class="cap">2023 → 2025 · +${Math.round((GAS_COST.cost2025 / GAS_COST.cost2023 - 1) * 100)}%</div></div>
+      <div><div class="cap">Lead time</div><div class="big">${GAS_COST.lead2023}<span class="arrow">→</span>${GAS_COST.lead2025}<small> yrs</small></div><div class="cap">2023 → 2025; up to 7 yrs for some heavy-duty turbines</div></div>
+    </div>
+    <div class="cap">Turbine makers are booked years out, which is why AI campuses are turning to temporary turbines and existing nuclear plants — and why solar plus batteries make up most new capacity.</div>`;
+
+  // Who pays
   barChart('#cPjm', SERIES.pjm, 'var(--global)', { xTo: 2028, yFmt: v => '$' + v, tipFmt: v => `$${v}/MW-day` });
-  barChart('#cQueue', SERIES.queue, '#199e70', { xFrom: 2020, xTo: 2025, yFmt: d3.format(','), tipFmt: v => `${d3.format(',')(v)} GW in queue` });
-  lineChart('#cShare', [{ name: 'Share of US electricity', obj: SERIES.usShare, color: 'var(--dc)' }],
-    { yMax: 10, xTo: 2028, yFmt: v => v + '%', tipFmt: v => `${v}%` });
+  lineChart('#cRetail', [{ name: 'US residential average', obj: SERIES.retail, color: 'var(--dc)' }],
+    { yMax: 20, xTo: 2025, noProj: true, yFmt: v => v + '¢', tipFmt: v => `${(+v).toFixed(2)}¢/kWh` });
+
+  // ---------- Data table ----------
+  const COLS = [
+    ['US DC use (TWh)', SERIES.usDC, d3.format(',.0f')], ['Global DC use (TWh)', SERIES.globalDC, d3.format(',.0f')],
+    ['US DC share (%)', SERIES.usShare, d3.format('.1f')], ['Ireland DC share (%)', SERIES.irelandShare, d3.format('.0f')],
+    ['Nvidia DC rev ($B)', SERIES.nvidia, v => v < 10 ? v.toFixed(2) : d3.format(',.1f')(v)], ['Big-4 capex ($B)', SERIES.capex, d3.format(',.0f')],
+    ['US capacity added (GW)', Object.fromEntries(Object.entries(SERIES.additions).map(([k, v]) => [k, d3.sum(Object.values(v))])), d3.format('.1f')],
+    ['Interconnection queue (GW)', SERIES.queue, d3.format(',.0f')], ['5-yr load forecast (GW)', SERIES.loadForecast, d3.format(',.0f')],
+    ['PJM capacity ($/MW-day)', SERIES.pjm, d3.format(',.0f')], ['Household price (¢/kWh)', SERIES.retail, d3.format('.2f')],
+  ];
+  const table = document.getElementById('dataTable');
+  table.innerHTML = `<caption style="text-align:left;font-size:12px;color:var(--muted);padding-bottom:6px">Italic rows (2025 on) include estimates and projections. “–” = no estimate. Click a row to jump to that year.</caption>
+    <thead><tr><th scope="col">Year</th>${COLS.map(c => `<th scope="col">${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>${yrs.map(y => `<tr data-y="${y}" class="${y >= PROJ_FROM ? 'est' : ''}"><td>${y}</td>${COLS.map(c => c[1][y] != null ? `<td>${c[2](c[1][y])}</td>` : '<td class="na">–</td>').join('')}</tr>`).join('')}</tbody>`;
+  table.addEventListener('click', e => { const tr = e.target.closest('tr[data-y]'); if (tr) { stop(); setYear(+tr.dataset.y, true); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 
   // ---------- Master update ----------
-  function setYear(y) {
+  function setYear(y, fromUser) {
     year = y; slider.value = y;
     document.getElementById('yearBig').textContent = y;
     const tag = document.getElementById('yearTag');
     tag.textContent = y >= 2026 ? 'planned / projected' : y >= PROJ_FROM ? 'estimate' : '';
     tag.className = 'year-tag' + (y >= PROJ_FROM ? ' proj' : '');
     ticks.querySelectorAll('span').forEach(s => s.classList.toggle('on', +s.dataset.y === y));
+    table.querySelectorAll('tbody tr').forEach(r => r.classList.toggle('cur', +r.dataset.y === y));
     updateTiles(); updateMap(false); updateFeed(); charts.forEach(c => c.update());
+    if (fromUser) syncUrl();
   }
+
+  // Initial state: ?year= / ?view= from the URL, else the current calendar year (clamped to the dataset range)
+  const params = new URLSearchParams(location.search);
+  const qy = parseInt(params.get('year'), 10);
+  setMapMode(params.get('view') === 'world' ? 'world' : 'us', true);
+  setYear(Math.min(YEARS.end, Math.max(YEARS.start, Number.isFinite(qy) ? qy : new Date().getFullYear())));
   updateMap(true);
-  // Land on the current calendar year (clamped to the dataset range)
-  setYear(Math.min(YEARS.end, Math.max(YEARS.start, new Date().getFullYear())));
 })();
 </script>
 </body>
