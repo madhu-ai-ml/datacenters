@@ -1,0 +1,214 @@
+// AI datacenter & power grid build-out dataset.
+// All figures are APPROXIMATE, rounded, and compiled from public reporting:
+// LBNL (US Data Center Energy Usage Report, Dec 2024), IEA (Energy & AI, Apr 2025),
+// EIA (annual capacity additions), LBNL "Queued Up", PJM auction results,
+// company filings / announcements. Values from 2025 onward are estimates or
+// projections and are flagged as such in the UI (PROJ_FROM).
+// Fact-checked against public sources Nov 2026; see SOURCES.md.
+
+const YEARS = { start: 2015, end: 2030 };
+const PROJ_FROM = 2025; // values >= this year are estimates/projections
+
+// ---- Time series ----------------------------------------------------------
+const SERIES = {
+  // US data center electricity use, TWh (LBNL). 2024+ central estimate, with band.
+  usDC: {
+    2015: 60, 2016: 62, 2017: 66, 2018: 76, 2019: 85, 2020: 100, 2021: 120,
+    2022: 140, 2023: 176, 2024: 200, 2025: 235, 2026: 275, 2027: 330, 2028: 450,
+  },
+  usDCband: { // low / high projection envelope
+    2024: [185, 215], 2025: [210, 265], 2026: [235, 330], 2027: [280, 450], 2028: [325, 580],
+  },
+  // Share of total US electricity consumed by data centers, %
+  usShare: { 2015: 1.6, 2018: 1.9, 2020: 2.5, 2022: 3.4, 2023: 4.4, 2024: 4.9, 2025: 5.6, 2026: 6.4, 2027: 7.5, 2028: 9.0 },
+  // Global data center electricity use, TWh (IEA base case)
+  globalDC: {
+    2015: 200, 2016: 210, 2017: 220, 2018: 240, 2019: 255, 2020: 270, 2021: 300,
+    2022: 330, 2023: 370, 2024: 415, 2025: 460, 2026: 515, 2027: 590, 2028: 680,
+    2029: 800, 2030: 945,
+  },
+  // Combined capex: Microsoft + Alphabet + Amazon + Meta, $B (calendar year)
+  capex: {
+    2015: 23, 2016: 32, 2017: 40, 2018: 64, 2019: 69, 2020: 93, 2021: 125,
+    2022: 150, 2023: 151, 2024: 246, 2025: 400, 2026: 730, // 2026 = company guidance (~$720–745B)
+  },
+  // US utility-scale capacity additions, GW (EIA; 2025+ planned/estimated)
+  additions: {
+    2015: { gas: 6.0, wind: 8.6, solar: 7.5, nuclear: 0, battery: 0.1 },
+    2016: { gas: 9.0, wind: 8.7, solar: 11.0, nuclear: 1.2, battery: 0.2 },
+    2017: { gas: 9.0, wind: 7.0, solar: 8.0, nuclear: 0, battery: 0.1 },
+    2018: { gas: 17.5, wind: 7.6, solar: 6.5, nuclear: 0, battery: 0.2 },
+    2019: { gas: 8.0, wind: 9.1, solar: 7.0, nuclear: 0, battery: 0.2 },
+    2020: { gas: 7.0, wind: 14.2, solar: 10.6, nuclear: 0, battery: 0.6 },
+    2021: { gas: 7.4, wind: 14.0, solar: 13.4, nuclear: 0, battery: 3.1 },
+    2022: { gas: 9.6, wind: 7.9, solar: 11.7, nuclear: 0, battery: 4.0 },
+    2023: { gas: 8.6, wind: 6.6, solar: 18.4, nuclear: 1.1, battery: 6.4 },
+    2024: { gas: 2.4, wind: 5.1, solar: 30.0, nuclear: 1.1, battery: 10.3 },
+    2025: { gas: 4.4, wind: 6.2, solar: 27.2, nuclear: 0, battery: 15.0 },  // EIA: 53 GW total, most since 2002
+    2026: { gas: 6.3, wind: 11.8, solar: 43.4, nuclear: 0, battery: 24.0 }, // EIA planned: record ~86 GW
+  },
+  // PJM capacity auction clearing price, $/MW-day (RTO), by delivery year start
+  pjm: {
+    2015: 136, 2016: 59, 2017: 120, 2018: 165, 2019: 100, 2020: 77, 2021: 140,
+    2022: 50, 2023: 34, 2024: 29, 2025: 270, 2026: 329, 2027: 333, 2028: 325,
+  },
+  // US interconnection queue, active generation + storage, GW (LBNL Queued Up)
+  queue: {
+    2020: 950, 2021: 1400, 2022: 2040, 2023: 2600, 2024: 2290, 2025: 2061,
+  },
+};
+
+const FUELS = [
+  { key: 'gas', label: 'Natural gas', color: '#d95926' },
+  { key: 'wind', label: 'Wind', color: '#199e70' },
+  { key: 'solar', label: 'Solar', color: '#c98500' },
+  { key: 'nuclear', label: 'Nuclear', color: '#d55181' },
+  { key: 'battery', label: 'Battery storage', color: '#0ca30c' },
+];
+
+// ---- Data center hubs: operating IT capacity over time (MW, rough) ---------
+const HUBS = [
+  { name: 'Northern Virginia (“Data Center Alley”)', lat: 39.0, lon: -77.49,
+    mw: { 2015: 900, 2018: 1300, 2020: 1700, 2022: 2600, 2023: 3400, 2024: 4300, 2025: 5300, 2026: 6200, 2028: 8000, 2030: 10000 } },
+  { name: 'Dallas–Fort Worth', lat: 32.85, lon: -96.95,
+    mw: { 2015: 250, 2020: 450, 2022: 600, 2024: 900, 2026: 1500, 2030: 2800 } },
+  { name: 'Phoenix', lat: 33.42, lon: -112.0,
+    mw: { 2015: 150, 2020: 300, 2022: 500, 2024: 900, 2026: 1500, 2030: 3000 } },
+  { name: 'Chicago', lat: 41.85, lon: -87.95,
+    mw: { 2015: 250, 2020: 450, 2024: 800, 2026: 1100, 2030: 1800 } },
+  { name: 'Atlanta', lat: 33.72, lon: -84.5,
+    mw: { 2015: 120, 2020: 250, 2022: 350, 2024: 900, 2026: 1600, 2030: 3000 } },
+  { name: 'Silicon Valley', lat: 37.37, lon: -121.95,
+    mw: { 2015: 300, 2020: 400, 2024: 500, 2026: 550, 2030: 650 } },
+  { name: 'Columbus, Ohio', lat: 40.0, lon: -82.85,
+    mw: { 2015: 30, 2020: 150, 2024: 600, 2026: 1200, 2030: 2500 } },
+  { name: 'Hillsboro / Portland', lat: 45.53, lon: -122.95,
+    mw: { 2015: 100, 2020: 250, 2024: 500, 2026: 700, 2030: 1100 } },
+  { name: 'Central Washington (Quincy)', lat: 47.23, lon: -119.85,
+    mw: { 2015: 150, 2020: 250, 2024: 400, 2026: 550, 2030: 800 } },
+];
+
+// ---- Named projects ---------------------------------------------------------
+// kind: 'dc' (AI campus) or a fuel key. ann = year announced / construction start,
+// on = first power / operation. mw = headline planned capacity (approx).
+const PROJECTS = [
+  // AI data center campuses
+  { kind: 'dc', name: 'xAI Colossus', place: 'Memphis, TN', lat: 35.06, lon: -90.04, mw: 300, ann: 2024, on: 2024,
+    note: '~100k GPUs stood up in ~122 days; expanded to ~200k GPUs in 2025.' },
+  { kind: 'dc', confirmed: true, name: 'xAI Colossus 2', place: 'Memphis, TN area', lat: 34.99, lon: -89.88, mw: 1000, ann: 2025, on: 2026,
+    note: 'Running since Jan 2026, mostly on on-site gas turbines; independent estimates put it near ~1 GW by mid-2026.' },
+  { kind: 'dc', name: 'Stargate – Abilene', place: 'Abilene, TX', lat: 32.45, lon: -99.73, mw: 1200, ann: 2024, on: 2025,
+    note: 'OpenAI / Oracle / Crusoe flagship; first buildings live 2025, ~75% delivered by Sept 2026.' },
+  { kind: 'dc', name: 'Stargate – Shackelford County', place: 'Shackelford Co., TX', lat: 32.72, lon: -99.35, mw: 1400, ann: 2025, on: 2027,
+    note: 'Vantage campus tied to Oracle; one of five Stargate sites announced Sept 2025.' },
+  { kind: 'dc', name: 'Stargate – Milam County', place: 'Milam Co., TX', lat: 30.8, lon: -96.98, mw: 1000, ann: 2025, on: 2027,
+    note: 'Announced Sept 2025 (approx. capacity).' },
+  { kind: 'dc', name: 'Stargate – Doña Ana County', place: 'Doña Ana Co., NM', lat: 32.3, lon: -106.8, mw: 1000, ann: 2025, on: 2027,
+    note: 'Announced Sept 2025 (approx. capacity).' },
+  { kind: 'dc', name: 'Stargate – Lordstown', place: 'Lordstown, OH', lat: 41.17, lon: -80.86, mw: 600, ann: 2025, on: 2026,
+    note: 'Announced Sept 2025 (approx. capacity).' },
+  { kind: 'dc', name: 'Stargate – Saline Township', place: 'Saline Twp., MI', lat: 42.17, lon: -83.78, mw: 1000, ann: 2025, on: 2027,
+    note: 'Announced Oct 2025 (approx. capacity).' },
+  { kind: 'dc', confirmed: true, name: 'Meta Prometheus', place: 'New Albany, OH', lat: 40.08, lon: -82.8, mw: 1000, ann: 2025, on: 2026,
+    note: 'Meta’s first ~1 GW AI training cluster.' },
+  { kind: 'dc', name: 'Meta Hyperion', place: 'Richland Parish, LA', lat: 32.4, lon: -91.75, mw: 2000, ann: 2024, on: 2028,
+    note: 'Planned to scale toward ~5 GW over time.' },
+  { kind: 'dc', confirmed: true, name: 'Microsoft Fairwater', place: 'Mount Pleasant, WI', lat: 42.7, lon: -87.92, mw: 1000, ann: 2024, on: 2026,
+    note: 'On the former Foxconn site; first facility fully operational June 2026, second due 2028 (approx. capacity).' },
+  { kind: 'dc', name: 'Amazon Project Rainier', place: 'New Carlisle, IN', lat: 41.7, lon: -86.5, mw: 2200, ann: 2024, on: 2025,
+    note: 'AWS Trainium2 cluster for Anthropic; opened Oct 2025 (2.2 GW is the full-build press estimate).' },
+  { kind: 'dc', name: 'AWS Susquehanna campus', place: 'Salem Twp., PA', lat: 41.09, lon: -76.15, mw: 960, ann: 2024, on: 2024,
+    note: 'Bought from Talen in 2024; co-located with the Susquehanna nuclear plant.' },
+
+  // Generation
+  { kind: 'nuclear', name: 'Vogtle Units 3 & 4', place: 'Waynesboro, GA', lat: 33.14, lon: -81.76, mw: 2234, ann: 2013, on: 2023,
+    note: 'First new US reactors built from scratch in decades (U3 2023, U4 2024).' },
+  { kind: 'nuclear', name: 'Crane Clean Energy Center (TMI-1 restart)', place: 'Middletown, PA', lat: 40.15, lon: -76.72, mw: 835, ann: 2024, on: 2027,
+    note: 'Backed by a 20-year Microsoft deal; 2027 target at risk from PJM transmission delays.' },
+  { kind: 'nuclear', name: 'Palisades restart', place: 'Covert, MI', lat: 42.32, lon: -86.31, mw: 800, ann: 2023, on: 2026,
+    note: 'Would be the first US reactor to restart after shutdown; slipped from 2025, still pending as of mid-2026.' },
+  { kind: 'nuclear', name: 'Duane Arnold restart', place: 'Palo, IA', lat: 42.1, lon: -91.78, mw: 615, ann: 2025, on: 2029,
+    note: 'NextEra restart backed by a 25-year Google deal and a $1.9B DOE loan; targeted by early 2029.' },
+  { kind: 'nuclear', name: 'Kairos Hermes 2 (Google SMR)', place: 'Oak Ridge, TN', lat: 35.93, lon: -84.31, mw: 50, ann: 2024, on: 2030,
+    note: 'First unit of Google’s 500 MW small modular reactor deal.' },
+  { kind: 'nuclear', name: 'X-energy Cascade (Amazon SMR)', place: 'Richland, WA', lat: 46.47, lon: -119.33, mw: 320, ann: 2024, on: 2030,
+    note: 'Amazon-backed Xe-100 SMRs with Energy Northwest.' },
+  { kind: 'gas', name: 'Homer City Energy Campus', place: 'Homer City, PA', lat: 40.51, lon: -79.19, mw: 4400, ann: 2025, on: 2028,
+    note: 'Former coal plant site; first GE Vernova turbines set Sept 2026, first power early 2028.' },
+  { kind: 'gas', name: 'Entergy gas plants for Hyperion', place: 'Louisiana (approx. location)', lat: 32.1, lon: -91.3, mw: 2262, ann: 2025, on: 2029,
+    note: 'Three 754 MW plants approved Aug 2025; online late 2028–2029.' },
+  { kind: 'solar', name: 'Edwards & Sanborn', place: 'Kern County, CA', lat: 35.0, lon: -118.1, mw: 875, ann: 2021, on: 2023,
+    note: 'Largest US solar+storage project at completion (~3.3 GWh battery).' },
+  { kind: 'solar', name: 'Gemini Solar + Storage', place: 'Clark County, NV', lat: 36.6, lon: -114.8, mw: 690, ann: 2020, on: 2024,
+    note: '690 MW solar with 380 MW battery storage.' },
+  { kind: 'wind', confirmed: true, name: 'SunZia Wind', place: 'Central New Mexico', lat: 34.25, lon: -105.6, mw: 3500, ann: 2023, on: 2026,
+    note: 'Largest wind project in the US; began commercial operation June 2026.' },
+  { kind: 'battery', name: 'Moss Landing Energy Storage', place: 'Monterey County, CA', lat: 36.8, lon: -121.78, mw: 750, ann: 2019, on: 2021,
+    note: 'Was the world’s largest battery; damaged by fire in Jan 2025.' },
+];
+
+// ---- Transmission lines -----------------------------------------------------
+const LINES = [
+  { name: 'SunZia Transmission (HVDC)', mw: 3000, ann: 2023, on: 2026,
+    coords: [[-105.85, 34.3], [-108.5, 33.4], [-111.55, 32.9]],
+    note: '~550 miles, New Mexico wind to Arizona / California; fully operational June 2026.' },
+  { name: 'Champlain Hudson Power Express', mw: 1250, ann: 2022, on: 2026,
+    coords: [[-73.4, 45.0], [-73.45, 43.5], [-73.9, 42.0], [-73.95, 40.75]],
+    note: 'Buried HVDC line bringing Québec hydropower to NYC; in service May 2026.' },
+  { name: 'Greenlink West', mw: 2000, ann: 2024, on: 2027,
+    coords: [[-115.15, 36.2], [-117.5, 37.8], [-119.8, 39.5]],
+    note: 'NV Energy 525 kV line, Las Vegas to Reno; delayed to May 2027.' },
+  { name: 'TransWest Express', mw: 3000, ann: 2023, on: 2031,
+    coords: [[-107.2, 41.6], [-112.6, 39.3], [-114.9, 36.1]],
+    note: 'Wyoming wind to the Desert Southwest; construction began 2023, first elements 2031.' },
+  { name: 'Grain Belt Express (planned)', mw: 5000, ann: 2026, on: 2031,
+    coords: [[-99.9, 37.75], [-94.6, 39.0], [-91.5, 39.1], [-87.6, 39.5]],
+    note: '~800-mile HVDC from Kansas; lost its $4.9B DOE loan guarantee in 2025; timeline uncertain.' },
+];
+
+// ---- Milestones -------------------------------------------------------------
+const EVENTS = {
+  2015: ['Hyperscale cloud build-out accelerates; US data centers use ~1.8% of US power.'],
+  2016: ['Watts Bar 2 comes online — the last US reactor started in the 20th century.'],
+  2017: ['“Attention Is All You Need” introduces the Transformer.'],
+  2018: ['US data centers consume ~76 TWh, ~1.9% of US electricity (LBNL).',
+         'Gas leads US capacity additions at ~17 GW.'],
+  2019: ['Interconnection queues pass ~800 GW as renewables pile in.'],
+  2020: ['GPT-3 trained; pandemic drives a surge in cloud demand.',
+         'Wind additions peak at a record ~14 GW.'],
+  2021: ['Moss Landing battery expands; US battery additions top 3 GW.'],
+  2022: ['Dominion warns it may not serve new data centers in eastern Loudoun County until ~2026.',
+         'ChatGPT launches (Nov 30).'],
+  2023: ['Nvidia H100 shipments ramp; AI training clusters scale to tens of thousands of GPUs.',
+         'Vogtle Unit 3 enters service.',
+         'US data centers reach ~176 TWh, ~4.4% of US electricity (LBNL).',
+         'Interconnection queue peaks near ~2,600 GW.'],
+  2024: ['Vogtle Unit 4 enters service.',
+         'Amazon buys Talen’s Susquehanna data center campus next to a nuclear plant.',
+         'xAI brings up Colossus in Memphis in ~4 months.',
+         'Microsoft signs a deal to restart Three Mile Island Unit 1.',
+         'Google (Kairos) and Amazon (X-energy) sign the first big SMR deals.',
+         'PJM capacity price jumps ~9× to ~$270/MW-day for 2025/26.',
+         'Solar adds a record ~30 GW in the US.'],
+  2025: ['Stargate announced: up to $500B for OpenAI AI infrastructure (Jan).',
+         'IEA projects global data center demand roughly doubling to ~945 TWh by 2030.',
+         'PJM capacity auction clears at the ~$329/MW-day cap for 2026/27.',
+         'Big-4 hyperscaler capex approaches ~$400B (est.).',
+         'Five new Stargate sites announced in TX, NM, OH and the Midwest.',
+         'US adds ~53 GW of capacity, the most since 2002 (EIA).'],
+  2026: ['xAI Colossus 2 runs as the first ~gigawatt-class training cluster (Jan).',
+         'Champlain Hudson (May) and SunZia (June) enter service.',
+         'Microsoft Fairwater Wisconsin fully operational (June).',
+         'Big-4 2026 capex guidance climbs to ~$720–745B.',
+         'EIA expects a record ~86 GW of new US capacity (planned).'],
+  2027: ['Crane (TMI-1) restart targeted — at risk from transmission delays.',
+         'Greenlink West targeted for May.',
+         'PJM 2027/28 capacity clears at the cap (~$333/MW-day).'],
+  2028: ['Homer City gas campus targets first power.',
+         'Meta Hyperion ramping toward 2 GW by 2030.',
+         'PJM 2028/29 clears at the cap again ($325/MW-day).',
+         'LBNL projects US data centers at 6.7–12% of US electricity (325–580 TWh).'],
+  2029: ['Duane Arnold restart targeted (early 2029).', 'Entergy’s Hyperion gas plants complete.'],
+  2030: ['IEA base case: global data centers ~945 TWh — about Japan’s total consumption today.',
+         'First Google/Amazon SMRs targeted.'],
+};
