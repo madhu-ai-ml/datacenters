@@ -507,7 +507,8 @@
     updateTiles(); updateMap(false); updateFeed(); charts.forEach(c => c.update());
   }
   updateMap(true);
-  setYear(YEARS.start);
+  // Land on the current calendar year (clamped to the dataset range)
+  setYear(Math.min(YEARS.end, Math.max(YEARS.start, new Date().getFullYear())));
 })();
 </script>
 </body>
