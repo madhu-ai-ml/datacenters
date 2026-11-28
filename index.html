@@ -78,9 +78,6 @@
   .card h2 { font-size: 14px; font-weight: 650; margin: 0 0 2px; }
   .card .hint { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
   .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 8px; overflow: hidden; flex: none; }
-  .seg button { background: none; border: 0; color: var(--ink-2); font: inherit; font-size: 12px; padding: 5px 12px; cursor: pointer; }
-  .seg button.on { background: var(--surface-2); color: var(--ink); font-weight: 600; }
   #map svg { width: 100%; height: auto; display: block; }
   .state { fill: var(--state-fill); stroke: var(--state-stroke); stroke-width: 0.6; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin-top: 6px; }
@@ -178,7 +175,7 @@
   <header>
     <div>
       <h1>The AI Build-Out: Data Centers &amp; the Power Grid</h1>
-      <p>How the race for AI compute is reshaping the electricity system, 2015–2030. Press play or drag the timeline;
+      <p>How the race for AI compute is reshaping America’s electricity system, 2015–2030. Press play or drag the timeline;
          campuses appear when announced (hollow) and fill in once they’re running. Every chart is clickable.</p>
     </div>
     <div class="hdr-btns">
@@ -205,9 +202,6 @@
           <h2>Where it’s being built</h2>
           <p class="hint">Circle area ∝ capacity (MW). Dotted lines link campuses to their dedicated power. Hover for details; click a legend item to toggle it.</p>
         </div>
-        <div class="seg" role="group" aria-label="Map view">
-          <button data-mode="us" class="on">United States</button><button data-mode="world">World</button>
-        </div>
       </div>
       <div id="map"></div>
       <div class="legend" id="mapLegend"></div>
@@ -223,8 +217,8 @@
 
   <h3 class="section">Demand &amp; compute <span>What’s driving it</span></h3>
   <section class="charts">
-    <div class="card chart"><h2>Data center electricity use</h2><p class="hint">TWh per year · shaded band = LBNL US projection range</p><div id="cElec"></div><div class="legend" id="lElec"></div></div>
-    <div class="card chart"><h2>Data centers’ share of electricity</h2><p class="hint">% of national electricity use · US (LBNL) vs Ireland (CSO)</p><div id="cShare"></div><div class="legend" id="lShare"></div></div>
+    <div class="card chart"><h2>US data center electricity use</h2><p class="hint">TWh per year (LBNL) · shaded band = projection range</p><div id="cElec"></div></div>
+    <div class="card chart"><h2>Data centers’ share of US electricity</h2><p class="hint">% of total US electricity use (LBNL) · 2028 = midpoint of the 6.7–12% range</p><div id="cShare"></div></div>
     <div class="card chart"><h2>Nvidia data center revenue</h2><p class="hint">$B per year — the chips at the root of the demand (fiscal years shifted to calendar)</p><div id="cNvda"></div></div>
     <div class="card chart"><h2>Big-4 hyperscaler capex</h2><p class="hint">Microsoft + Alphabet + Amazon + Meta, cash capex $B · 2026 = guidance</p><div id="cCapex"></div></div>
     <div class="card chart"><h2>Utilities keep raising their forecasts</h2><p class="hint">5-year US peak-demand growth forecast, GW, by year of report (Grid Strategies)</p><div id="cLoad"></div></div>
@@ -253,7 +247,7 @@
 
   <footer>
     <b>About the numbers.</b> Figures are rounded approximations compiled from public sources — LBNL’s 2024 US Data Center Energy Usage Report,
-    the IEA’s <i>Energy and AI</i> (2025), EIA, LBNL <i>Queued Up</i>, PJM auction results, Grid Strategies, Ireland’s CSO, company filings and announcements.
+    EIA, LBNL <i>Queued Up</i>, PJM auction results, Grid Strategies, BloombergNEF, company filings and announcements.
     Values from 2025 on (shaded gold) are estimates, plans or projections; project capacities and online dates are headline targets and often slip.
     Hub capacities are rough operating IT-load estimates. Map locations are approximate. Key figures were fact-checked in Nov 2026 — see
     <a href="SOURCES.md">SOURCES.md</a>.
@@ -275,9 +269,8 @@
   const colorOf = k => k === 'dc' ? 'var(--dc)' : fuelColor[k];
   const fmt = d3.format(',');
   const tip = document.getElementById('tip');
-  const POWER_LABEL = { grid: 'Utility grid', gas: 'Dedicated gas', nuclear: 'Nuclear-linked', mixed: 'Grid + on-site gas', renewable: 'Dedicated renewables' };
+  const POWER_LABEL = { grid: 'Utility grid', gas: 'Dedicated gas', nuclear: 'Nuclear-linked', mixed: 'Grid + on-site gas' };
   let year = YEARS.start;
-  let mapMode = 'us';
 
   // Linear interpolation across a sparse {year: value} object; null outside range.
   function interp(obj, y) {
@@ -313,7 +306,7 @@
   // ---------- Shareable link ----------
   function linkUrl() {
     const url = new URL(location.href); url.searchParams.set('year', year);
-    if (mapMode === 'world') url.searchParams.set('view', 'world'); else url.searchParams.delete('view');
+    url.searchParams.delete('view'); // retired World view
     return url;
   }
   document.getElementById('copyLink').addEventListener('click', async () => {
@@ -350,7 +343,7 @@
   // ---------- Tiles ----------
   const TILES = [
     { lbl: 'US data center electricity', get: y => interp(SERIES.usDC, y), unit: 'TWh', f: d3.format(',.0f') },
-    { lbl: 'Global data center electricity', get: y => interp(SERIES.globalDC, y), unit: 'TWh', f: d3.format(',.0f') },
+    { lbl: 'Data centers’ share of US power', get: y => interp(SERIES.usShare, y), unit: '%', f: d3.format('.1f') },
     { lbl: 'Nvidia data center revenue', get: y => SERIES.nvidia[y], unit: 'B', f: v => v < 10 ? v.toFixed(1) : d3.format(',.0f')(v), pre: true },
     { lbl: 'Big-4 hyperscaler capex', get: y => SERIES.capex[y], unit: 'B', f: d3.format(',.0f'), pre: true },
     { lbl: 'US capacity added that year', get: y => SERIES.additions[y] && d3.sum(Object.values(SERIES.additions[y])), unit: 'GW', f: d3.format('.0f') },
@@ -379,42 +372,14 @@
     .attr('aria-label', 'Map of data center hubs, AI campuses, power plants and transmission lines');
   const gBase = msvg.append('g'), gLines = msvg.append('g'), gHubs = msvg.append('g'), gLinks = msvg.append('g'), gProj = msvg.append('g');
   const hidden = new Set();
-  const geoCache = {};
-  let proj, rScale;
+  const proj = d3.geoAlbersUsa().scale(1200).translate([MW / 2, MH / 2 - 5]);
+  const rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 46]);
 
-  function setProjection() {
-    if (mapMode === 'us') {
-      proj = d3.geoAlbersUsa().scale(1200).translate([MW / 2, MH / 2 - 5]);
-      rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 46]);
-    } else {
-      proj = d3.geoNaturalEarth1().fitExtent([[10, 10], [MW - 10, MH - 10]], { type: 'Sphere' });
-      rScale = d3.scaleSqrt().domain([0, 10000]).range([0, 26]);
-    }
-  }
-  async function drawBase() {
-    const mode = mapMode;
-    gBase.selectAll('*').remove();
-    const url = mode === 'us' ? 'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json'
-                              : 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
-    try {
-      const topo = geoCache[mode] || (geoCache[mode] = await d3.json(url));
-      if (mode !== mapMode) return; // user switched views while loading
-      const feats = topojson.feature(topo, mode === 'us' ? topo.objects.states : topo.objects.countries).features;
-      gBase.selectAll('path').data(feats).join('path').attr('class', 'state').attr('d', d3.geoPath(proj));
-    } catch {
-      gBase.append('text').attr('x', 20).attr('y', 30).attr('fill', 'var(--critical)').attr('font-size', 13)
-        .text('Map outlines could not load (offline?) — markers still shown.');
-    }
-  }
-  function setMapMode(m, initial) {
-    mapMode = m;
-    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    setProjection();
-    [gLines, gHubs, gLinks, gProj].forEach(g => g.selectAll('*').remove());
-    drawBase();
-    if (!initial) { updateMap(true); updateFeed(); syncUrl(); }
-  }
-  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => setMapMode(b.dataset.mode)));
+  d3.json('https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json').then(us => {
+    gBase.selectAll('path').data(topojson.feature(us, us.objects.states).features)
+      .join('path').attr('class', 'state').attr('d', d3.geoPath(proj));
+  }).catch(() => gBase.append('text').attr('x', 20).attr('y', 30).attr('fill', 'var(--critical)').attr('font-size', 13)
+      .text('State outlines could not load (offline?) — markers still shown.'));
 
   // Map legend (toggles)
   const LEG = [
@@ -423,9 +388,7 @@
     ...FUELS.map(f => ({ key: f.key, html: `<i style="background:${f.color};border-radius:2px"></i>${f.label}` })),
     { key: 'line', html: '<i class="ln" style="background:var(--line)"></i>Transmission line' },
     { key: 'link', html: '<i class="dot"></i>Dedicated power link' },
-    { key: null, html: '<i class="hollow"></i>Announced / under construction' },
-    { key: null, html: '<i class="hollow" style="border-color:var(--dc);border-width:1px;border-style:dotted"></i>Hub, capacity not published (World view)' },
-  ];
+    { key: null, html: '<i class="hollow"></i>Announced / under construction' },  ];
   const legEl = document.getElementById('mapLegend');
   legEl.innerHTML = LEG.map(l => l.key ? `<button data-k="${l.key}" aria-pressed="true">${l.html}</button>` : `<span style="padding:2px 6px">${l.html}</span>`).join('');
   legEl.addEventListener('click', e => {
@@ -451,17 +414,16 @@
   function updateMap(instant) {
     const T = instant ? 0 : 900;
     // Hubs
-    const hubs = HUBS.map(h => ({ ...h, cur: (h.mw && interp(h.mw, year)) || 0, xy: proj([h.lon, h.lat]) })).filter(h => h.xy);
+    const hubs = HUBS.map(h => ({ ...h, cur: interp(h.mw, year) || 0, xy: proj([h.lon, h.lat]) })).filter(h => h.xy);
     gHubs.selectAll('circle').data(hubs, d => d.name).join(enter => enter.append('circle')
         .attr('cx', d => d.xy[0]).attr('cy', d => d.xy[1]).attr('r', 0)
-        .attr('fill', 'var(--dc)').attr('fill-opacity', d => d.nocap ? 0.08 : .22).attr('stroke', 'var(--dc)').attr('stroke-width', 1.2)
-        .attr('stroke-dasharray', d => d.nocap ? '2 2' : null)
-        .on('mousemove', (ev, d) => { const v = d.mw && interp(d.mw, year);
-          const cap = d.nocap ? 'Capacity not published' : v ? '~' + fmt(Math.round(v / 10) * 10) + ' MW operating' + (year >= PROJ_FROM ? ' (est.)' : '') : 'Not yet significant';
-          showTip(`<b>${d.name}</b><br><span class="m">${d.nocap ? 'National computing hub' : 'Data center hub'} · ${year}</span><br>${cap}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev); })
+        .attr('fill', 'var(--dc)').attr('fill-opacity', .22).attr('stroke', 'var(--dc)').attr('stroke-width', 1.2)
+        .on('mousemove', (ev, d) => { const v = interp(d.mw, year);
+          const cap = v ? '~' + fmt(Math.round(v / 10) * 10) + ' MW operating' + (year >= PROJ_FROM ? ' (est.)' : '') : 'Not yet significant';
+          showTip(`<b>${d.name}</b><br><span class="m">Data center hub · ${year}</span><br>${cap}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev); })
         .on('mouseleave', hideTip))
-      .style('pointer-events', d => hidden.has('hub') || (d.nocap ? year < d.since : !d.cur) ? 'none' : 'all')
-      .transition().duration(T).attr('r', d => hidden.has('hub') ? 0 : d.nocap ? (year >= d.since ? 6 : 0) : rScale(d.cur));
+      .style('pointer-events', d => hidden.has('hub') || !d.cur ? 'none' : 'all')
+      .transition().duration(T).attr('r', d => hidden.has('hub') ? 0 : rScale(d.cur));
 
     // Power links (campus → dedicated plant)
     const links = PROJECTS.filter(p => p.link && byName[p.link]).map(p => ({ a: p, b: byName[p.link] }))
@@ -483,7 +445,7 @@
     sel.style('pointer-events', d => d.st === 'hidden' || hidden.has(d.kind) ? 'none' : 'all');
     sel.select('path.mk').transition().duration(T)
       .attr('d', d => {
-        const r = Math.max(mapMode === 'us' ? 4 : 3, rScale(d.mw)) * (d.st === 'hidden' || hidden.has(d.kind) ? 0.001 : 1);
+        const r = Math.max(4, rScale(d.mw)) * (d.st === 'hidden' || hidden.has(d.kind) ? 0.001 : 1);
         return d.kind === 'dc' ? d3.arc()({ innerRadius: 0, outerRadius: r, startAngle: 0, endAngle: 2 * Math.PI }) : sqPath(r * 0.886);
       })
       .attr('fill', d => colorOf(d.kind))
@@ -501,7 +463,7 @@
       .on('mouseleave', hideTip));
     lsel.style('pointer-events', d => d.st === 'hidden' || hidden.has('line') ? 'none' : 'stroke')
       .transition().duration(T)
-      .attr('stroke-width', d => (d.st === 'online' ? 3.5 : 2) * (mapMode === 'us' ? 1 : 0.6))
+      .attr('stroke-width', d => d.st === 'online' ? 3.5 : 2)
       .attr('stroke-dasharray', d => d.st === 'online' ? null : '5 4')
       .style('opacity', d => d.st === 'hidden' || hidden.has('line') ? 0 : d.st === 'online' ? .95 : .6);
   }
@@ -515,14 +477,14 @@
     document.getElementById('events').innerHTML = [...ev, ...onl].map(t => `<li class="${prevYear !== year ? 'new' : ''}">${t}</li>`).join('') || '<li>No major milestones recorded.</li>';
     prevYear = year;
 
-    const inView = p => !p.existing && (mapMode === 'world' || !p.intl);
+    const inView = p => !p.existing;
     const sumBy = f => d3.sum(PROJECTS.filter(p => inView(p) && f(p)), p => p.mw) / 1000;
     const dcOn = sumBy(p => p.kind === 'dc' && year >= p.on), dcB = sumBy(p => p.kind === 'dc' && year >= p.ann && year < p.on);
     const gOn = sumBy(p => p.kind !== 'dc' && year >= p.on), gB = sumBy(p => p.kind !== 'dc' && year >= p.ann && year < p.on);
     const dcMax = sumBy(p => p.kind === 'dc'), gMax = sumBy(p => p.kind !== 'dc');
     const bar = (on, b, max, c) => `<div class="bar"><span style="width:${on / max * 100}%;background:${c}"></span><span style="width:${b / max * 100}%;background:${c};opacity:.3"></span></div>`;
     document.getElementById('gauge').innerHTML = `
-      <h2 style="color:var(--ink)">Tracked projects on the map${mapMode === 'world' ? ' (world)' : ' (US)'}</h2>
+      <h2 style="color:var(--ink)">Tracked projects on the map</h2>
       <p class="hint" style="margin-bottom:4px">Solid = operating · faded = announced / building</p>
       <div class="row"><span>AI campuses</span><b>${dcOn.toFixed(1)} GW <span style="color:var(--muted);font-weight:400">+ ${dcB.toFixed(1)} GW coming</span></b></div>
       ${bar(dcOn, dcB, dcMax, 'var(--dc)')}
@@ -639,18 +601,12 @@
 
   // Demand & compute
   lineChart('#cElec', [
-    { name: 'Global', obj: SERIES.globalDC, color: 'var(--global)', label: 'Global' },
-    { name: 'United States', obj: SERIES.usDC, color: 'var(--dc)', label: 'US' },
-    { name: 'China', obj: SERIES.chinaDC, color: 'var(--f-nuclear)', label: 'China' },
-  ], { yMax: 1000, band: SERIES.usDCband, tipFmt: v => `${d3.format(',.0f')(v)} TWh` });
-  document.getElementById('lElec').innerHTML = `<span>${sw('var(--global)')}Global (IEA)</span><span>${sw('var(--dc)')}United States (LBNL)</span><span>${sw('var(--f-nuclear)')}China (IEA, 2024 on)</span>`;
+    { name: 'US data centers', obj: SERIES.usDC, color: 'var(--dc)' },
+  ], { yMax: 600, xTo: 2028, band: SERIES.usDCband, tipFmt: v => `${d3.format(',.0f')(v)} TWh` });
 
   lineChart('#cShare', [
-    { name: 'Ireland', obj: SERIES.irelandShare, color: 'var(--aqua)', label: 'Ireland' },
-    { name: 'United States', obj: SERIES.usShare, color: 'var(--dc)', label: 'US' },
-    { name: 'China', obj: SERIES.chinaShare, color: 'var(--f-nuclear)', label: 'China' },
-  ], { yMax: 25, xTo: 2030, yFmt: v => v + '%', tipFmt: v => `${+(+v).toFixed(1)}%` });
-  document.getElementById('lShare').innerHTML = `<span>${sw('var(--aqua)')}Ireland (CSO)</span><span>${sw('var(--dc)')}United States (LBNL)</span><span>${sw('var(--f-nuclear)')}China (Rystad)</span>`;
+    { name: 'Share of US electricity', obj: SERIES.usShare, color: 'var(--dc)' },
+  ], { yMax: 10, xTo: 2028, yFmt: v => v + '%', tipFmt: v => `${+(+v).toFixed(1)}%` });
 
   barChart('#cNvda', SERIES.nvidia, 'var(--violet)', { xTo: 2025, noProj: true, yFmt: v => '$' + v, tipFmt: v => `$${v}B data center revenue`, lastLabel: v => '$' + Math.round(v) + 'B' });
   barChart('#cCapex', SERIES.capex, 'var(--dc)', { xTo: 2026, yFmt: v => '$' + v, tipFmt: v => `$${v}B combined capex`, lastLabel: v => '$' + v + 'B' });
@@ -710,8 +666,7 @@
 
   // ---------- Data table ----------
   const COLS = [
-    ['US DC use (TWh)', SERIES.usDC, d3.format(',.0f')], ['Global DC use (TWh)', SERIES.globalDC, d3.format(',.0f')], ['China DC use (TWh)', SERIES.chinaDC, d3.format(',.0f')],
-    ['US DC share (%)', SERIES.usShare, d3.format('.1f')], ['Ireland DC share (%)', SERIES.irelandShare, d3.format('.0f')], ['China DC share (%)', SERIES.chinaShare, d3.format('.1f')],
+    ['Data center use (TWh)', SERIES.usDC, d3.format(',.0f')], ['Share of US power (%)', SERIES.usShare, d3.format('.1f')],
     ['Nvidia DC rev ($B)', SERIES.nvidia, v => v < 10 ? v.toFixed(2) : d3.format(',.1f')(v)], ['Big-4 capex ($B)', SERIES.capex, d3.format(',.0f')],
     ['US capacity added (GW)', Object.fromEntries(Object.entries(SERIES.additions).map(([k, v]) => [k, d3.sum(Object.values(v))])), d3.format('.1f')],
     ['Interconnection queue (GW)', SERIES.queue, d3.format(',.0f')], ['5-yr load forecast (GW)', SERIES.loadForecast, d3.format(',.0f')],
@@ -739,7 +694,6 @@
   // Initial state: ?year= / ?view= from the URL, else the current calendar year (clamped to the dataset range)
   const params = new URLSearchParams(location.search);
   const qy = parseInt(params.get('year'), 10);
-  setMapMode(params.get('view') === 'world' ? 'world' : 'us', true);
   setYear(Math.min(YEARS.end, Math.max(YEARS.start, Number.isFinite(qy) ? qy : new Date().getFullYear())));
   updateMap(true);
 })();

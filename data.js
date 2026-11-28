@@ -1,6 +1,6 @@
 // AI datacenter & power grid build-out dataset.
 // All figures are APPROXIMATE, rounded, and compiled from public reporting:
-// LBNL (US Data Center Energy Usage Report, Dec 2024), IEA (Energy & AI, Apr 2025),
+// LBNL (US Data Center Energy Usage Report, Dec 2024),
 // EIA (annual capacity additions), LBNL "Queued Up", PJM auction results,
 // company filings / announcements. Values from 2025 onward are estimates or
 // projections and are flagged as such in the UI (PROJ_FROM).
@@ -21,12 +21,6 @@ const SERIES = {
   },
   // Share of total US electricity consumed by data centers, %
   usShare: { 2015: 1.6, 2018: 1.9, 2020: 2.5, 2022: 3.4, 2023: 4.4, 2024: 4.9, 2025: 5.6, 2026: 6.4, 2027: 7.5, 2028: 9.0 },
-  // Global data center electricity use, TWh (IEA base case)
-  globalDC: {
-    2015: 200, 2016: 210, 2017: 220, 2018: 240, 2019: 255, 2020: 270, 2021: 300,
-    2022: 330, 2023: 370, 2024: 415, 2025: 460, 2026: 515, 2027: 590, 2028: 680,
-    2029: 800, 2030: 945,
-  },
   // Combined capex: Microsoft + Alphabet + Amazon + Meta, $B (calendar year)
   capex: {
     2015: 23, 2016: 32, 2017: 40, 2018: 64, 2019: 69, 2020: 93, 2021: 125,
@@ -66,12 +60,6 @@ const SERIES = {
   },
   // Grid Strategies: 5-year US peak-demand growth forecast, GW, by report year
   loadForecast: { 2022: 23, 2023: 38, 2024: 128, 2025: 166 },
-  // Data centers' share of Ireland's metered electricity, % (CSO)
-  irelandShare: { 2015: 5, 2021: 14, 2022: 18, 2023: 21, 2024: 22, 2025: 23 },
-  // China data center electricity, TWh (IEA base case: ~100 TWh in 2024, +~175 TWh by 2030)
-  chinaDC: { 2024: 100, 2025: 120, 2026: 145, 2027: 175, 2028: 205, 2029: 240, 2030: 277 },
-  // Data centers' share of China's electricity, % (Rystad Energy)
-  chinaShare: { 2024: 1.2, 2030: 2.3 },
   queue: {
     2020: 950, 2021: 1400, 2022: 2040, 2023: 2600, 2024: 2290, 2025: 2061,
   },
@@ -127,39 +115,6 @@ const HUBS = [
     mw: { 2015: 100, 2020: 250, 2024: 500, 2026: 700, 2030: 1100 } },
   { name: 'Central Washington (Quincy)', lat: 47.23, lon: -119.85,
     mw: { 2015: 150, 2020: 250, 2024: 400, 2026: 550, 2030: 800 } },
-  // International (shown in World view)
-  { name: 'Dublin, Ireland', lat: 53.35, lon: -6.3, intl: true,
-    note: 'Average load derived from CSO metered consumption (1.2 TWh in 2015 → 7.0 TWh in 2024).',
-    mw: { 2015: 141, 2021: 480, 2023: 723, 2024: 796, 2025: 850 } },
-  { name: 'Johor, Malaysia', lat: 1.55, lon: 103.65, intl: true,
-    note: '~1.1 GW live in 1H 2026, third in Asia-Pacific; 0.7% vacancy (Knight Frank). Early years rough.',
-    mw: { 2019: 30, 2021: 100, 2023: 300, 2025: 900, 2026: 1110 } },
-  { name: 'Singapore', lat: 1.35, lon: 103.82, intl: true,
-    note: 'Long-standing hub; new builds constrained by a 2019–2022 moratorium (approx. capacity).',
-    mw: { 2015: 500, 2020: 900, 2024: 1000, 2026: 1100 } },
-  { name: 'Tokyo, Japan', lat: 35.68, lon: 139.69, intl: true,
-    note: 'Largest Asia-Pacific market by live capacity (approx.).',
-    mw: { 2015: 600, 2020: 900, 2024: 1300, 2026: 1600 } },
-  // China — "East Data, West Computing" national hubs (launched Feb 2022).
-  // Ulanqab is the only hub with a published operating-capacity estimate; the rest
-  // are shown as markers without size (nocap) because capacity isn't disclosed.
-  { name: 'Ulanqab, Inner Mongolia (China)', lat: 41.0, lon: 113.1, intl: true,
-    note: '~1.2 GW operational in 2025 (~800 MW used); 12.5 GW committed by mid-2026 (Goldman Sachs). Pre-2025 values rough.',
-    mw: { 2016: 50, 2020: 300, 2023: 700, 2025: 1200, 2026: 1500 } },
-  { name: 'Beijing–Tianjin–Hebei hub (Zhangjiakou)', lat: 40.77, lon: 114.88, intl: true, nocap: true, since: 2022,
-    note: 'National computing hub serving Beijing; capacity not published.' },
-  { name: 'Yangtze River Delta hub (Wuhu / Shanghai)', lat: 31.33, lon: 118.38, intl: true, nocap: true, since: 2022,
-    note: 'National computing hub serving Shanghai and the Yangtze delta; capacity not published.' },
-  { name: 'Greater Bay Area hub (Shaoguan)', lat: 24.8, lon: 113.6, intl: true, nocap: true, since: 2022,
-    note: 'National computing hub serving Guangdong, Shenzhen and Hong Kong; capacity not published.' },
-  { name: 'Chengdu–Chongqing hub', lat: 30.1, lon: 105.3, intl: true, nocap: true, since: 2022,
-    note: 'National computing hub for southwest China; capacity not published.' },
-  { name: 'Guizhou hub (Gui’an)', lat: 26.4, lon: 106.4, intl: true, nocap: true, since: 2022,
-    note: 'Western hub; ~57 EFLOPS of compute at end-2024, >90% for AI (provincial data). MW not published.' },
-  { name: 'Gansu hub (Qingyang)', lat: 35.7, lon: 107.64, intl: true, nocap: true, since: 2022,
-    note: 'Western hub; described as still early-stage. Capacity not published.' },
-  { name: 'Ningxia hub (Zhongwei)', lat: 37.5, lon: 105.19, intl: true, nocap: true, since: 2022,
-    note: 'Western hub; described as still early-stage. Capacity not published.' },
 ];
 
 // ---- Named projects ---------------------------------------------------------
@@ -194,20 +149,6 @@ const PROJECTS = [
   { kind: 'dc', power: 'nuclear', link: 'Susquehanna nuclear plant', powerNote: 'Next to the Susquehanna nuclear plant; 1.92 GW Talen–Amazon power deal (2025) moved it to a grid-connected setup.', name: 'AWS Susquehanna campus', place: 'Salem Twp., PA', lat: 41.16, lon: -76.02, mw: 960, ann: 2024, on: 2024,
     note: 'Bought from Talen in 2024; co-located with the Susquehanna nuclear plant.' },
 
-  // International AI campuses (World view)
-  { kind: 'dc', name: 'Stargate UAE', place: 'Abu Dhabi, UAE', lat: 24.45, lon: 54.6, mw: 1000, ann: 2025, on: 2026, intl: true,
-    note: '1 GW cluster (G42 / OpenAI / Oracle / Nvidia); first 200 MW slated for 2026.' },
-  { kind: 'dc', name: 'Narvik AI campus (ex-Stargate Norway)', place: 'Narvik, Norway', lat: 68.44, lon: 17.43, mw: 230, ann: 2025, on: 2027, intl: true,
-    note: 'Nscale / Aker hydro-powered site; announced as Stargate Norway (2025), taken over by Microsoft in 2026. Online date approx.' },
-  { kind: 'dc', name: 'YTL Kulai campus', place: 'Johor, Malaysia', lat: 1.66, lon: 103.6, mw: 500, ann: 2024, on: 2026, intl: true,
-    note: '215 MW due by end-2026; 500 MW committed by end-2027; campus planned to reach 1.2 GW.' },
-  { kind: 'dc', name: 'Envision Galaxy AI campus', place: 'Ulanqab, Inner Mongolia', lat: 40.95, lon: 113.25, mw: 2000, ann: 2025, on: 2026, intl: true, confirmed: true,
-    power: 'renewable', powerNote: 'Dedicated wind and storage; ~3 GW grid connection reported.',
-    note: 'Planned >2 GW with room for up to ~1M AI accelerators; began operations Aug 2026.' },
-  { kind: 'dc', name: 'VNET Ulanqab (Bayin) campus', place: 'Ulanqab, Inner Mongolia', lat: 41.08, lon: 112.95, mw: 700, ann: 2025, on: 2027, intl: true,
-    note: 'Largest planned single campus in Epoch AI’s China tracker; tenant reportedly ByteDance (unconfirmed).' },
-  { kind: 'dc', name: 'Huawei Wuhu campus', place: 'Wuhu, Anhui', lat: 31.25, lon: 118.5, mw: 457, ann: 2025, on: 2027, intl: true,
-    note: 'Planned capacity per Epoch AI tracker; timing approximate.' },
 
   // Generation
   { kind: 'nuclear', name: 'Susquehanna nuclear plant', place: 'Salem Twp., PA', lat: 41.09, lon: -76.15, mw: 2500, ann: 1983, on: 1983, existing: true,
@@ -270,15 +211,13 @@ const EVENTS = {
   2020: ['GPT-3 trained; pandemic drives a surge in cloud demand.',
          'Wind additions peak at a record ~14 GW.'],
   2021: ['Moss Landing battery expands; US battery additions top 3 GW.'],
-  2022: ['China launches “East Data, West Computing”: 8 national computing hubs, steering data centers to the power-rich west (Feb).',
-         'Dominion warns it may not serve new data centers in eastern Loudoun County until ~2026.',
+  2022: ['Dominion warns it may not serve new data centers in eastern Loudoun County until ~2026.',
          'US export controls restrict sales of advanced AI chips to China (Oct).',
          'ChatGPT launches (Nov 30).'],
   2023: ['Nvidia H100 shipments ramp; AI training clusters scale to tens of thousands of GPUs.',
          'Vogtle Unit 3 enters service.',
          'US data centers reach ~176 TWh, ~4.4% of US electricity (LBNL).',
          'Interconnection queue peaks near ~2,600 GW.',
-         'Data centers use 21% of Ireland’s electricity.',
          'Only ~55 miles of new 345 kV+ transmission reported built (later revised up).'],
   2024: ['Vogtle Unit 4 enters service.',
          'Amazon buys Talen’s Susquehanna data center campus next to a nuclear plant.',
@@ -288,13 +227,11 @@ const EVENTS = {
          'PJM capacity price jumps ~9× to ~$270/MW-day for 2025/26.',
          'Solar adds a record ~30 GW in the US.'],
   2025: ['Stargate announced: up to $500B for OpenAI AI infrastructure (Jan).',
-         'IEA projects global data center demand roughly doubling to ~945 TWh by 2030.',
          'PJM capacity auction clears at the ~$329/MW-day cap for 2026/27.',
          'Big-4 hyperscaler capex approaches ~$400B (est.).',
          'Five new Stargate sites announced in TX, NM, OH and the Midwest.',
          'US adds ~53 GW of capacity, the most since 2002 (EIA).',
          'Gas plant costs hit ~$2,157/kW and lead times ~5 years as turbines sell out (BNEF).',
-         'China orders large new data centers to be built only inside its national hubs (Apr).',
          'Utilities’ 5-year load-growth forecast reaches 166 GW — 7× the 2022 figure.',
          'US residential power averages 17.3¢/kWh, up ~5% in a year.'],
   2026: ['xAI Colossus 2 runs as the first ~gigawatt-class training cluster (Jan).',
@@ -302,9 +239,7 @@ const EVENTS = {
          'Microsoft Fairwater Wisconsin fully operational (June).',
          'Big-4 2026 capex guidance climbs to ~$720–745B.',
          'EIA expects a record ~86 GW of new US capacity (planned).',
-         'GE Vernova’s gas turbine backlog + reservations reaches 122 GW.',
-         'Johor, Malaysia passes ~1.1 GW live; Stargate Norway handed to Microsoft.',
-         'Ulanqab, Inner Mongolia reaches ~12.5 GW of committed data center capacity (Goldman Sachs).'],
+         'GE Vernova’s gas turbine backlog + reservations reaches 122 GW.'],
   2027: ['Crane (TMI-1) restart targeted — at risk from transmission delays.',
          'Greenlink West targeted for May.',
          'PJM 2027/28 capacity clears at the cap (~$333/MW-day).'],
@@ -313,6 +248,5 @@ const EVENTS = {
          'PJM 2028/29 clears at the cap again ($325/MW-day).',
          'LBNL projects US data centers at 6.7–12% of US electricity (325–580 TWh).'],
   2029: ['Duane Arnold restart targeted (early 2029).', 'Entergy’s Hyperion gas plants complete.'],
-  2030: ['IEA base case: global data centers ~945 TWh — about Japan’s total consumption today.',
-         'First Google/Amazon SMRs targeted.'],
+  2030: ['First Google/Amazon SMRs targeted.'],
 };
