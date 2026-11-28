@@ -275,7 +275,7 @@
   const colorOf = k => k === 'dc' ? 'var(--dc)' : fuelColor[k];
   const fmt = d3.format(',');
   const tip = document.getElementById('tip');
-  const POWER_LABEL = { grid: 'Utility grid', gas: 'Dedicated gas', nuclear: 'Nuclear-linked', mixed: 'Grid + on-site gas' };
+  const POWER_LABEL = { grid: 'Utility grid', gas: 'Dedicated gas', nuclear: 'Nuclear-linked', mixed: 'Grid + on-site gas', renewable: 'Dedicated renewables' };
   let year = YEARS.start;
   let mapMode = 'us';
 
@@ -424,6 +424,7 @@
     { key: 'line', html: '<i class="ln" style="background:var(--line)"></i>Transmission line' },
     { key: 'link', html: '<i class="dot"></i>Dedicated power link' },
     { key: null, html: '<i class="hollow"></i>Announced / under construction' },
+    { key: null, html: '<i class="hollow" style="border-color:var(--dc);border-width:1px;border-style:dotted"></i>Hub, capacity not published (World view)' },
   ];
   const legEl = document.getElementById('mapLegend');
   legEl.innerHTML = LEG.map(l => l.key ? `<button data-k="${l.key}" aria-pressed="true">${l.html}</button>` : `<span style="padding:2px 6px">${l.html}</span>`).join('');
@@ -450,14 +451,17 @@
   function updateMap(instant) {
     const T = instant ? 0 : 900;
     // Hubs
-    const hubs = HUBS.map(h => ({ ...h, cur: interp(h.mw, year) || 0, xy: proj([h.lon, h.lat]) })).filter(h => h.xy);
+    const hubs = HUBS.map(h => ({ ...h, cur: (h.mw && interp(h.mw, year)) || 0, xy: proj([h.lon, h.lat]) })).filter(h => h.xy);
     gHubs.selectAll('circle').data(hubs, d => d.name).join(enter => enter.append('circle')
         .attr('cx', d => d.xy[0]).attr('cy', d => d.xy[1]).attr('r', 0)
-        .attr('fill', 'var(--dc)').attr('fill-opacity', .22).attr('stroke', 'var(--dc)').attr('stroke-width', 1.2)
-        .on('mousemove', (ev, d) => { const v = interp(d.mw, year);
-          showTip(`<b>${d.name}</b><br><span class="m">Data center hub · ${year}</span><br>${v ? '~' + fmt(Math.round(v / 10) * 10) + ' MW operating' : 'Not yet significant'}${year >= PROJ_FROM ? ' (est.)' : ''}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev); })
+        .attr('fill', 'var(--dc)').attr('fill-opacity', d => d.nocap ? 0.08 : .22).attr('stroke', 'var(--dc)').attr('stroke-width', 1.2)
+        .attr('stroke-dasharray', d => d.nocap ? '2 2' : null)
+        .on('mousemove', (ev, d) => { const v = d.mw && interp(d.mw, year);
+          const cap = d.nocap ? 'Capacity not published' : v ? '~' + fmt(Math.round(v / 10) * 10) + ' MW operating' + (year >= PROJ_FROM ? ' (est.)' : '') : 'Not yet significant';
+          showTip(`<b>${d.name}</b><br><span class="m">${d.nocap ? 'National computing hub' : 'Data center hub'} · ${year}</span><br>${cap}${d.note ? `<br><span class="m">${d.note}</span>` : ''}`, ev); })
         .on('mouseleave', hideTip))
-      .transition().duration(T).attr('r', d => hidden.has('hub') ? 0 : rScale(d.cur));
+      .style('pointer-events', d => hidden.has('hub') || (d.nocap ? year < d.since : !d.cur) ? 'none' : 'all')
+      .transition().duration(T).attr('r', d => hidden.has('hub') ? 0 : d.nocap ? (year >= d.since ? 6 : 0) : rScale(d.cur));
 
     // Power links (campus → dedicated plant)
     const links = PROJECTS.filter(p => p.link && byName[p.link]).map(p => ({ a: p, b: byName[p.link] }))
@@ -637,14 +641,16 @@
   lineChart('#cElec', [
     { name: 'Global', obj: SERIES.globalDC, color: 'var(--global)', label: 'Global' },
     { name: 'United States', obj: SERIES.usDC, color: 'var(--dc)', label: 'US' },
+    { name: 'China', obj: SERIES.chinaDC, color: 'var(--f-nuclear)', label: 'China' },
   ], { yMax: 1000, band: SERIES.usDCband, tipFmt: v => `${d3.format(',.0f')(v)} TWh` });
-  document.getElementById('lElec').innerHTML = `<span>${sw('var(--global)')}Global (IEA)</span><span>${sw('var(--dc)')}United States (LBNL)</span>`;
+  document.getElementById('lElec').innerHTML = `<span>${sw('var(--global)')}Global (IEA)</span><span>${sw('var(--dc)')}United States (LBNL)</span><span>${sw('var(--f-nuclear)')}China (IEA, 2024 on)</span>`;
 
   lineChart('#cShare', [
     { name: 'Ireland', obj: SERIES.irelandShare, color: 'var(--aqua)', label: 'Ireland' },
     { name: 'United States', obj: SERIES.usShare, color: 'var(--dc)', label: 'US' },
-  ], { yMax: 25, xTo: 2028, yFmt: v => v + '%', tipFmt: v => `${+(+v).toFixed(1)}%` });
-  document.getElementById('lShare').innerHTML = `<span>${sw('var(--aqua)')}Ireland (CSO)</span><span>${sw('var(--dc)')}United States (LBNL)</span>`;
+    { name: 'China', obj: SERIES.chinaShare, color: 'var(--f-nuclear)', label: 'China' },
+  ], { yMax: 25, xTo: 2030, yFmt: v => v + '%', tipFmt: v => `${+(+v).toFixed(1)}%` });
+  document.getElementById('lShare').innerHTML = `<span>${sw('var(--aqua)')}Ireland (CSO)</span><span>${sw('var(--dc)')}United States (LBNL)</span><span>${sw('var(--f-nuclear)')}China (Rystad)</span>`;
 
   barChart('#cNvda', SERIES.nvidia, 'var(--violet)', { xTo: 2025, noProj: true, yFmt: v => '$' + v, tipFmt: v => `$${v}B data center revenue`, lastLabel: v => '$' + Math.round(v) + 'B' });
   barChart('#cCapex', SERIES.capex, 'var(--dc)', { xTo: 2026, yFmt: v => '$' + v, tipFmt: v => `$${v}B combined capex`, lastLabel: v => '$' + v + 'B' });
@@ -704,8 +710,8 @@
 
   // ---------- Data table ----------
   const COLS = [
-    ['US DC use (TWh)', SERIES.usDC, d3.format(',.0f')], ['Global DC use (TWh)', SERIES.globalDC, d3.format(',.0f')],
-    ['US DC share (%)', SERIES.usShare, d3.format('.1f')], ['Ireland DC share (%)', SERIES.irelandShare, d3.format('.0f')],
+    ['US DC use (TWh)', SERIES.usDC, d3.format(',.0f')], ['Global DC use (TWh)', SERIES.globalDC, d3.format(',.0f')], ['China DC use (TWh)', SERIES.chinaDC, d3.format(',.0f')],
+    ['US DC share (%)', SERIES.usShare, d3.format('.1f')], ['Ireland DC share (%)', SERIES.irelandShare, d3.format('.0f')], ['China DC share (%)', SERIES.chinaShare, d3.format('.1f')],
     ['Nvidia DC rev ($B)', SERIES.nvidia, v => v < 10 ? v.toFixed(2) : d3.format(',.1f')(v)], ['Big-4 capex ($B)', SERIES.capex, d3.format(',.0f')],
     ['US capacity added (GW)', Object.fromEntries(Object.entries(SERIES.additions).map(([k, v]) => [k, d3.sum(Object.values(v))])), d3.format('.1f')],
     ['Interconnection queue (GW)', SERIES.queue, d3.format(',.0f')], ['5-yr load forecast (GW)', SERIES.loadForecast, d3.format(',.0f')],

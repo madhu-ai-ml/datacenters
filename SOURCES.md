@@ -64,3 +64,16 @@ well-corroborated source. **Approx.** = plausible estimate, not individually ver
 | Singapore and Tokyo hub capacities | Approx. — order of magnitude only | — |
 | Campus power sources: Abilene (ERCOT + ~360 MW on-site gas), Colossus 2 (temporary turbines; ~1.2 GW Southaven plant permitted), Hyperion (Entergy gas), AWS Susquehanna (nuclear, 1.92 GW Talen deal) | Verified | [Cleanview](https://cleanview.co/reports/behind-the-meter-data-centers/full-report/stargate-abilene), [Cleanview Colossus](https://cleanview.co/reports/behind-the-meter-data-centers/full-report/colossus) |
 | Prometheus (grid + on-site gas), Fairwater (We Energies), Rainier (NIPSCO) power notes | Approx. | — |
+
+## China (added November 2026)
+
+| Item | Status | Source |
+|---|---|---|
+| China data centers ~100 TWh in 2024 (25% of global), rising ~175 TWh to ~277 TWh by 2030 | Verified (IEA base case); in-between years interpolated | [IEA](https://www.iea.org/reports/energy-and-ai/energy-demand-from-ai), [Carbon Brief](https://www.carbonbrief.org/explainer-how-china-is-managing-the-rising-energy-demand-from-data-centres/) |
+| Share of China's electricity: 1.2% (2024) → 2.3% (2030) | Verified (Rystad). Estimates vary widely: Wood Mackenzie projects ~6% by 2030 | [Rystad Energy](https://www.rystadenergy.com/news/chinas-data-center-capacity-doubling-of-power) |
+| "East Data, West Computing": 8 national hubs, launched Feb 2022; Apr 2025 rule limiting large builds to hub nodes | Verified | [Jamestown](https://jamestown.org/energy-and-ai-coordination-in-the-eastern-data-western-computing-plan/), [Sinocities](https://sinocities.substack.com/p/mapping-chinas-inland-data-centers) |
+| Hub marker locations (Zhangjiakou, Wuhu, Shaoguan, Chengdu–Chongqing, Gui'an, Qingyang, Zhongwei) | Approx. — representative cities. Capacities not published, so markers are unsized | — |
+| Ulanqab: ~1.2 GW operational in 2025; 12.5 GW committed by mid-2026 | Verified (secondary reporting of Goldman Sachs); earlier years rough | [Flanders-China Chamber](https://www.flanders-china.be/en/newsletterpublications/ulanqab-from-pastureland-to-one-of-the-worlds-largest-ai-computing-centers), [AI Chat Daily](https://www.aichatdaily.com/ai-business/ulanqab-emerges-china-s-biggest-ai-data-center) |
+| Envision Galaxy campus: >2 GW planned, began operations Aug 2026 | Verified (company claims; ~3 GW grid connection also reported) | [Data Centre Magazine](https://datacentremagazine.com/news/inside-envisions-2gw-green-ai-data-centre-in-ulanqab-china) |
+| VNET Ulanqab 700 MW (~2027), Huawei Wuhu 457 MW (~2027) | Approx. (Epoch AI-based tracker; tenant and timing unconfirmed) | [MRKT3.0](https://mrkt30.com/largest-data-centres-in-china/) |
+| Guizhou ~57 EFLOPS at end-2024 | Approx. (provincial figure, reported secondhand) | [Jamestown](https://jamestown.org/energy-and-ai-coordination-in-the-eastern-data-western-computing-plan/) |

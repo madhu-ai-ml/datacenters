@@ -68,6 +68,10 @@ const SERIES = {
   loadForecast: { 2022: 23, 2023: 38, 2024: 128, 2025: 166 },
   // Data centers' share of Ireland's metered electricity, % (CSO)
   irelandShare: { 2015: 5, 2021: 14, 2022: 18, 2023: 21, 2024: 22, 2025: 23 },
+  // China data center electricity, TWh (IEA base case: ~100 TWh in 2024, +~175 TWh by 2030)
+  chinaDC: { 2024: 100, 2025: 120, 2026: 145, 2027: 175, 2028: 205, 2029: 240, 2030: 277 },
+  // Data centers' share of China's electricity, % (Rystad Energy)
+  chinaShare: { 2024: 1.2, 2030: 2.3 },
   queue: {
     2020: 950, 2021: 1400, 2022: 2040, 2023: 2600, 2024: 2290, 2025: 2061,
   },
@@ -136,6 +140,26 @@ const HUBS = [
   { name: 'Tokyo, Japan', lat: 35.68, lon: 139.69, intl: true,
     note: 'Largest Asia-Pacific market by live capacity (approx.).',
     mw: { 2015: 600, 2020: 900, 2024: 1300, 2026: 1600 } },
+  // China — "East Data, West Computing" national hubs (launched Feb 2022).
+  // Ulanqab is the only hub with a published operating-capacity estimate; the rest
+  // are shown as markers without size (nocap) because capacity isn't disclosed.
+  { name: 'Ulanqab, Inner Mongolia (China)', lat: 41.0, lon: 113.1, intl: true,
+    note: '~1.2 GW operational in 2025 (~800 MW used); 12.5 GW committed by mid-2026 (Goldman Sachs). Pre-2025 values rough.',
+    mw: { 2016: 50, 2020: 300, 2023: 700, 2025: 1200, 2026: 1500 } },
+  { name: 'Beijing–Tianjin–Hebei hub (Zhangjiakou)', lat: 40.77, lon: 114.88, intl: true, nocap: true, since: 2022,
+    note: 'National computing hub serving Beijing; capacity not published.' },
+  { name: 'Yangtze River Delta hub (Wuhu / Shanghai)', lat: 31.33, lon: 118.38, intl: true, nocap: true, since: 2022,
+    note: 'National computing hub serving Shanghai and the Yangtze delta; capacity not published.' },
+  { name: 'Greater Bay Area hub (Shaoguan)', lat: 24.8, lon: 113.6, intl: true, nocap: true, since: 2022,
+    note: 'National computing hub serving Guangdong, Shenzhen and Hong Kong; capacity not published.' },
+  { name: 'Chengdu–Chongqing hub', lat: 30.1, lon: 105.3, intl: true, nocap: true, since: 2022,
+    note: 'National computing hub for southwest China; capacity not published.' },
+  { name: 'Guizhou hub (Gui’an)', lat: 26.4, lon: 106.4, intl: true, nocap: true, since: 2022,
+    note: 'Western hub; ~57 EFLOPS of compute at end-2024, >90% for AI (provincial data). MW not published.' },
+  { name: 'Gansu hub (Qingyang)', lat: 35.7, lon: 107.64, intl: true, nocap: true, since: 2022,
+    note: 'Western hub; described as still early-stage. Capacity not published.' },
+  { name: 'Ningxia hub (Zhongwei)', lat: 37.5, lon: 105.19, intl: true, nocap: true, since: 2022,
+    note: 'Western hub; described as still early-stage. Capacity not published.' },
 ];
 
 // ---- Named projects ---------------------------------------------------------
@@ -177,6 +201,13 @@ const PROJECTS = [
     note: 'Nscale / Aker hydro-powered site; announced as Stargate Norway (2025), taken over by Microsoft in 2026. Online date approx.' },
   { kind: 'dc', name: 'YTL Kulai campus', place: 'Johor, Malaysia', lat: 1.66, lon: 103.6, mw: 500, ann: 2024, on: 2026, intl: true,
     note: '215 MW due by end-2026; 500 MW committed by end-2027; campus planned to reach 1.2 GW.' },
+  { kind: 'dc', name: 'Envision Galaxy AI campus', place: 'Ulanqab, Inner Mongolia', lat: 40.95, lon: 113.25, mw: 2000, ann: 2025, on: 2026, intl: true, confirmed: true,
+    power: 'renewable', powerNote: 'Dedicated wind and storage; ~3 GW grid connection reported.',
+    note: 'Planned >2 GW with room for up to ~1M AI accelerators; began operations Aug 2026.' },
+  { kind: 'dc', name: 'VNET Ulanqab (Bayin) campus', place: 'Ulanqab, Inner Mongolia', lat: 41.08, lon: 112.95, mw: 700, ann: 2025, on: 2027, intl: true,
+    note: 'Largest planned single campus in Epoch AI’s China tracker; tenant reportedly ByteDance (unconfirmed).' },
+  { kind: 'dc', name: 'Huawei Wuhu campus', place: 'Wuhu, Anhui', lat: 31.25, lon: 118.5, mw: 457, ann: 2025, on: 2027, intl: true,
+    note: 'Planned capacity per Epoch AI tracker; timing approximate.' },
 
   // Generation
   { kind: 'nuclear', name: 'Susquehanna nuclear plant', place: 'Salem Twp., PA', lat: 41.09, lon: -76.15, mw: 2500, ann: 1983, on: 1983, existing: true,
@@ -239,7 +270,9 @@ const EVENTS = {
   2020: ['GPT-3 trained; pandemic drives a surge in cloud demand.',
          'Wind additions peak at a record ~14 GW.'],
   2021: ['Moss Landing battery expands; US battery additions top 3 GW.'],
-  2022: ['Dominion warns it may not serve new data centers in eastern Loudoun County until ~2026.',
+  2022: ['China launches “East Data, West Computing”: 8 national computing hubs, steering data centers to the power-rich west (Feb).',
+         'Dominion warns it may not serve new data centers in eastern Loudoun County until ~2026.',
+         'US export controls restrict sales of advanced AI chips to China (Oct).',
          'ChatGPT launches (Nov 30).'],
   2023: ['Nvidia H100 shipments ramp; AI training clusters scale to tens of thousands of GPUs.',
          'Vogtle Unit 3 enters service.',
@@ -261,6 +294,7 @@ const EVENTS = {
          'Five new Stargate sites announced in TX, NM, OH and the Midwest.',
          'US adds ~53 GW of capacity, the most since 2002 (EIA).',
          'Gas plant costs hit ~$2,157/kW and lead times ~5 years as turbines sell out (BNEF).',
+         'China orders large new data centers to be built only inside its national hubs (Apr).',
          'Utilities’ 5-year load-growth forecast reaches 166 GW — 7× the 2022 figure.',
          'US residential power averages 17.3¢/kWh, up ~5% in a year.'],
   2026: ['xAI Colossus 2 runs as the first ~gigawatt-class training cluster (Jan).',
@@ -269,7 +303,8 @@ const EVENTS = {
          'Big-4 2026 capex guidance climbs to ~$720–745B.',
          'EIA expects a record ~86 GW of new US capacity (planned).',
          'GE Vernova’s gas turbine backlog + reservations reaches 122 GW.',
-         'Johor, Malaysia passes ~1.1 GW live; Stargate Norway handed to Microsoft.'],
+         'Johor, Malaysia passes ~1.1 GW live; Stargate Norway handed to Microsoft.',
+         'Ulanqab, Inner Mongolia reaches ~12.5 GW of committed data center capacity (Goldman Sachs).'],
   2027: ['Crane (TMI-1) restart targeted — at risk from transmission delays.',
          'Greenlink West targeted for May.',
          'PJM 2027/28 capacity clears at the cap (~$333/MW-day).'],
